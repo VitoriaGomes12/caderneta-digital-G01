@@ -1,0 +1,17 @@
+# Base de dados
+*.db
+*.sqlite
+*.sqlite3
+
+# Java
+*.class
+target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
