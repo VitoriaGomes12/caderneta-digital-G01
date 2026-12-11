@@ -59,35 +59,63 @@ Justificação das durações e das adaptações (reunião diária escrita, revi
 ## Regras do quadro (Actividade 5)
 
 ### Práticas do Kanban no nosso quadro
-1. Visualizar o fluxo:
-2. Limitar o trabalho em curso:
-3. Gerir o fluxo:
+O grupo aplica as três práticas do Kanban (The Kanban Guide, versão de Dezembro de 2020) no GitHub Projects.
 
-### Colunas e significado
+| Prática | Como aplicamos |
+|---|---|
+| Defining and Visualising a Workflow (definir e visualizar o fluxo de trabalho) | Cada issue é um cartão que passa pelas colunas do quadro, o que mostra o estado de todo o trabalho. |
+| Actively Managing Items in a Workflow (gerir activamente os itens) | Limite de 4 itens em «Em curso»; os bloqueios são comunicados na reunião diária; cada cartão é movido no dia em que o estado muda. |
+| Improving the Workflow (melhorar o fluxo de trabalho) | Em cada sprint calculamos as medidas de fluxo (trabalho em curso, débito, idade do item mais antigo e tempo de ciclo). Na retrospectiva decidimos o que mudar nas regras. |
+
+### Fluxo do grupo: colunas e significado
 
 | Coluna | O que significa um item estar aqui |
 |---|---|
-| A fazer | |
-| Em curso | |
-| Em revisão | |
-| Concluído | |
+| Lista do produto | A issue existe e está ordenada, mas ainda não foi escolhida para uma sprint. |
+| Pronto para a sprint | Foi escolhida no planeamento e tem critérios de aceitação. Ninguém começou a trabalhar nela. |
+| Em curso (limite: 4) | Alguém já abriu o ramo e está a trabalhar na issue. |
+| Em revisão | O pedido de integração está aberto e espera a revisão de outro membro. |
+| Concluído | O pedido foi juntado à `main`, cumpre a Definição de Pronto e a issue foi fechada. |
+
+A coluna «Lista do produto» contém as issues ainda não escolhidas para uma sprint. A vista «Lista do produto» mostra todas as issues do quadro, ordenadas por prioridade.
 
 ### Limite de trabalho em curso («Em curso»)
-Limite: ... Justificação: ...
+
+Justificação:
+1. A equipa tem 4 membros, por isso cada um pode ter uma issue em curso. Um limite maior significaria começar mais trabalho do que as pessoas conseguem acompanhar.
+2. Segundo o Kanban Guide, o trabalho em curso é o número de itens começados e ainda não concluídos. Limitá-lo obriga a terminar antes de começar novos itens.
+3. As sprints são curtas (4 dias, e 3 e 1 dia nas últimas). O trabalho começado e não terminado no fim da sprint não entra no Incremento.
+4. Quando o limite é atingido, ninguém puxa uma nova issue. O membro que acabou o seu trabalho ajuda a rever ou a terminar uma issue de um colega.
+
+O grupo revê este limite na retrospectiva de cada sprint, com base nas medidas de fluxo: se o trabalho em curso estiver sempre abaixo do limite ou se acumularem bloqueios, o valor é ajustado e a mudança fica registada.
+
+Fonte: Coleman, J., & Vacanti, D. (2020). *The Kanban Guide* (December 2020). Kanban Guides. https://kanbanguides.org/the-kanban-guide/2020.12/
 
 ## Desafio a vigiar (Actividade 6)
 
-Fonte: Ahmad, Markkula e Oivo (2013).
+Fonte: Ahmad, M. O., Markkula, J., & Oivo, M. (2013, September). Kanban in software development: A systematic literature review. In 2013 39th EUROMICRO Conference on Software Engineering and Advanced Applications (SEAA) (pp. 9-16). IEEE.
 
-- Benefícios do Kanban relatados no estudo (2):
-- Desafios relatados no estudo (2):
-- Desafio escolhido para este projecto e o que vamos fazer para o reduzir:
+**Benefícios relatados**
+- Melhor compreensão de todo o processo.
+- Melhor comunicação e coordenação entre as partes interessadas e na equipa.
+
+**Desafios relatados**
+- É difícil gerir o trabalho em curso (WIP).
+- Falta de competências especializadas e de formação.
+
+**Desafio escolhido:** falta de competências especializadas e de formação. Na Sprint 1, o grupo teve dificuldade em trabalhar com as ferramentas (Git, GitHub, GitHub Projects) e faltou conhecimento em alguns assuntos, o que atrasou issues. O estudo refere este desafio, e é relevante para nós porque aplicámos o Scrum e o Kanban pela primeira vez.
+
+**O que vamos fazer para o reduzir:** 
+
+1. Quem fica bloqueado por falta de conhecimento pede ajuda ao grupo depois de [1 hora] sem avanço, em vez de esperar pela reunião diária.
+3. Consultar primeiro os guias oficiais (Scrum Guide, Kanban Guide, GitHub Docs) e só depois a IA, verificando o que ela responde.
 
 Revisão por sprint (actualizar em cada retrospectiva):
 
 | Sprint | O que observámos | O que mudámos |
 |---|---|---|
-| 1 | | |
+| 1 | Atraso na conclusão de issues, causado por dificuldade com as ferramentas e falta de conhecimento em certos assuntos. | Prática do fluxo ramo → PR → revisão, trabalho em pares, pedido de ajuda ao grupo quando alguém fica bloqueado e verificação do quadro na reunião diária. |
+| 1 | A informação sobre as tarefas chegava de forma dispersa. | Tarefas só nas issues, com critérios de aceitação. |
 
 ## Como combinamos o Scrum e o Kanban (Actividade 7)
 
