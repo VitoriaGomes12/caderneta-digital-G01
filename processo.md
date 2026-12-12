@@ -33,7 +33,6 @@ Explicação: porque «mais do que» não significa «em vez de».
 
 Responsabilidades e papéis: o que muda com a escolha de palavras do Scrum Guide 2020.
 
-<<<<<<< HEAD
 ## Eventos (Actividade 3):
     Papéis: A = Scrum Master, D = Product Owner, B e C = Developers (todos fazem frontend e backend). Stakeholder: o professor (Judson Paiva).
 
@@ -112,7 +111,7 @@ Na prática, no nosso grupo:
 - A Revisão mostra só o que está realmente pronto, o que dá transparência sobre o estado verdadeiro do produto e permite adaptar o plano.
 - A Retrospectiva deve perguntar porque falhou (tarefa demasiado grande, revisão tardia, testes deixados para o fim) e propôr uma melhoria.
 - Atenção à Sprint 4: depois dela não há outra sprint, e o produto mínimo fecha a 20 Dez. Um item não pronto nessa altura fica fora da entrega, por isso convém terminarmos e rever cedo.
-=======
+
 ## Eventos (Actividade 3)
 
 | Evento | Propósito | Quem participa | Máximo no Guia (sprint de 1 mês) | Duração escolhida | O que sai do evento |
@@ -135,12 +134,11 @@ Justificação das durações e das adaptações (reunião diária escrita, revi
 
 ### Porque cada artefacto tem um compromisso associado
 (Produto: Objectivo do Produto; Sprint: Objectivo da Sprint; Incremento: Definição de Pronto.) O que acontece a um item que não cumpre a Definição de Pronto no fim da sprint.
->>>>>>> 044abbc03efff13daeaa11194e6eb40b419ee9e4
 
 ## Regras do quadro (Actividade 5)
 
 ### Práticas do Kanban no nosso quadro
-<<<<<<< HEAD
+
 1. Visualizar o fluxo:
 2. Limitar o trabalho em curso:
 3. Gerir o fluxo:
@@ -164,7 +162,34 @@ Fonte: Ahmad, Markkula e Oivo (2013).
 - Benefícios do Kanban relatados no estudo (2):
 - Desafios relatados no estudo (2):
 - Desafio escolhido para este projecto e o que vamos fazer para o reduzir:
-=======
+
+## Eventos (Actividade 3)
+
+| Evento | Propósito | Quem participa | Máximo no Guia (sprint de 1 mês) | Duração escolhida | O que sai do evento |
+|---|---|---|---|---|---|
+| Sprint | | | 1 mês | | |
+| Planeamento da sprint | | | 8 horas | | |
+| Reunião diária | | | 15 minutos | | |
+| Revisão da sprint | | | 4 horas | | |
+| Retrospectiva da sprint | | | 3 horas | | |
+
+Justificação das durações e das adaptações (reunião diária escrita, revisão e retrospectiva na mesma sessão, etc.).
+
+## Objectivo do Produto e Definição de Pronto (Actividade 4)
+
+### Objectivo do Produto
+
+### Objectivo da Sprint 1
+
+### Definição de Pronto
+
+### Porque cada artefacto tem um compromisso associado
+(Produto: Objectivo do Produto; Sprint: Objectivo da Sprint; Incremento: Definição de Pronto.) O que acontece a um item que não cumpre a Definição de Pronto no fim da sprint.
+
+## Regras do quadro (Actividade 5)
+
+### Práticas do Kanban no nosso quadro
+
 O grupo aplica as três práticas do Kanban (The Kanban Guide, versão de Dezembro de 2020) no GitHub Projects.
 
 | Prática | Como aplicamos |
@@ -215,18 +240,20 @@ Fonte: Ahmad, M. O., Markkula, J., & Oivo, M. (2013, September). Kanban in softw
 
 1. Quem fica bloqueado por falta de conhecimento pede ajuda ao grupo depois de [1 hora] sem avanço, em vez de esperar pela reunião diária.
 3. Consultar primeiro os guias oficiais (Scrum Guide, Kanban Guide, GitHub Docs) e só depois a IA, verificando o que ela responde.
->>>>>>> 044abbc03efff13daeaa11194e6eb40b419ee9e4
 
 Revisão por sprint (actualizar em cada retrospectiva):
 
 | Sprint | O que observámos | O que mudámos |
 |---|---|---|
-<<<<<<< HEAD
+
 | 1 | | |
-=======
+
 | 1 | Atraso na conclusão de issues, causado por dificuldade com as ferramentas e falta de conhecimento em certos assuntos. | Prática do fluxo ramo → PR → revisão, trabalho em pares, pedido de ajuda ao grupo quando alguém fica bloqueado e verificação do quadro na reunião diária. |
 | 1 | A informação sobre as tarefas chegava de forma dispersa. | Tarefas só nas issues, com critérios de aceitação. |
->>>>>>> 044abbc03efff13daeaa11194e6eb40b419ee9e4
+
+| 1 | | |
+| 1 | Atraso na conclusão de issues, causado por dificuldade com as ferramentas e falta de conhecimento em certos assuntos. | Prática do fluxo ramo → PR → revisão, trabalho em pares, pedido de ajuda ao grupo quando alguém fica bloqueado e verificação do quadro na reunião diária. |
+| 1 | A informação sobre as tarefas chegava de forma dispersa. | Tarefas só nas issues, com critérios de aceitação. |
 
 ## Como combinamos o Scrum e o Kanban (Actividade 7)
 
@@ -251,7 +278,6 @@ Revisão por sprint (actualizar em cada retrospectiva):
 | JavaScript e Bootstrap | | |
 | (outras, se existirem) | | |
 
-<<<<<<< HEAD
 ## Regras de uso da IA (Actividade 8):
     
     |Claude ia|08-12-2026|Quais são os papéis do Scrum e os seus eventos (reponda por si só, sem consultar o guia)?|
@@ -276,7 +302,7 @@ Sprint Retrospective: a equipa olha para a sua própria forma de trabalhar e dec
 A ideia que liga tudo é o ciclo de transparência, inspeção e adaptação. Os eventos existem para vocês olharem regularmente para o que fizeram e corrigirem o rumo.
 
 Em suma, **a claude ia** não disse nada contrário ao Guia, só uma frase que ele não sustenta "a proteção contra interrupções". O que escapou-a foram os números (8h, 15 min, 4h, 3h), responsabilidades enumeradas e o Objectivo do Producto.
-=======
+
 ## Regras de uso da IA (Actividade 8)
 
 - Ferramenta(s) usada(s):
@@ -285,4 +311,4 @@ Em suma, **a claude ia** não disse nada contrário ao Guia, só uma frase que e
 - Regra: cada membro deve conseguir explicar sozinho qualquer parte do código e do relatório.
 
 Verificação da resposta da IA sobre papéis e eventos do Scrum (ferramenta, data, pergunta, resposta, diferença encontrada e secção do Guia):
->>>>>>> 044abbc03efff13daeaa11194e6eb40b419ee9e4
+
