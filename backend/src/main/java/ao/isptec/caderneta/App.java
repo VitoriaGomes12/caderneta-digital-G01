@@ -1,5 +1,8 @@
 package ao.isptec.caderneta;
 
+import ao.isptec.caderneta.controller.UtilizadorController;
+import ao.isptec.caderneta.security.Autenticacao;
+import ao.isptec.caderneta.service.UtilizadorServico;
 import ao.isptec.caderneta.controller.AuthController;
 import ao.isptec.caderneta.dao.UtilizadorDao;
 import ao.isptec.caderneta.dao.UtilizadorDaoMemoria;
@@ -47,10 +50,15 @@ public class App {
                 responder(troca, 200, "text/plain; charset=UTF-8",
                         "ok".getBytes(StandardCharsets.UTF_8))));
 
-        // Autenticação: login, logout e rota protegida de exemplo
+                // Autenticação: login, logout e rota protegida de exemplo
         UtilizadorDao utilizadores = UtilizadorDaoMemoria.comDadosDeTeste();
         GestorSessoes sessoes = new GestorSessoes();
         new AuthController(utilizadores, sessoes).registar(servidor);
+
+        // Gestão de utilizadores (só ADMIN)
+        UtilizadorServico servicoUtilizadores = new UtilizadorServico(utilizadores, sessoes);
+        new UtilizadorController(servicoUtilizadores, new Autenticacao(sessoes))
+                .registar(servidor);
 
         // Todas as outras rotas servem ficheiros da pasta frontend/
         servidor.createContext("/", Http.seguro(troca -> servirFicheiro(troca, raiz)));

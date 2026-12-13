@@ -50,13 +50,33 @@ public class UtilizadorDaoMemoria implements UtilizadorDao {
                 .findFirst();
     }
 
+    /**
+     * Guarda um utilizador. Se o id for 0 (ou negativo), é novo e recebe o próximo id.
+     * Lança IllegalStateException se o nome de utilizador já existir noutra conta.
+     */
     @Override
     public synchronized Utilizador guardar(Utilizador utilizador) {
         if (utilizador == null) {
             throw new IllegalArgumentException("O utilizador é obrigatório.");
         }
-        utilizadores.put(utilizador.getId(), utilizador);
-        return utilizador;
+
+        Utilizador guardado = utilizador;
+        if (utilizador.getId() <= 0) {
+            long novoId = utilizadores.keySet().stream()
+                    .mapToLong(Long::longValue).max().orElse(0) + 1;
+            guardado = utilizador.comId(novoId);
+        }
+
+        long idGuardado = guardado.getId();
+        boolean repetido = utilizadores.values().stream()
+                .anyMatch(outro -> outro.getId() != idGuardado
+                        && outro.getUsername().equalsIgnoreCase(utilizador.getUsername()));
+        if (repetido) {
+            throw new IllegalStateException("Esse nome de utilizador já existe.");
+        }
+
+        utilizadores.put(idGuardado, guardado);
+        return guardado;
     }
 
     @Override

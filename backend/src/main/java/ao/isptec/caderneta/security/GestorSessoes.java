@@ -73,6 +73,11 @@ public class GestorSessoes {
         }
     }
 
+    /** Termina todas as sessões de um utilizador (por exemplo, ao desactivá-lo). */
+    public void terminarDoUtilizador(long utilizadorId) {
+        sessoes.values().removeIf(s -> s.utilizadorId() == utilizadorId);
+    }
+
     /** Remove as sessões expiradas e devolve quantas foram removidas. */
     public int limparExpiradas() {
         int antes = sessoes.size();

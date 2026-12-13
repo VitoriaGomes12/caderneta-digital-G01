@@ -19,10 +19,16 @@ public final class Http {
     }
 
     /** Envolve um tratador: erros inesperados viram 500, sem expor detalhes internos. */
-    public static HttpHandler seguro(HttpHandler tratador) {
+   public static HttpHandler seguro(HttpHandler tratador) {
         return troca -> {
             try {
                 tratador.handle(troca);
+            } catch (ErroHttp e) {
+                try {
+                    erro(troca, e.getCodigo(), e.getMessage());
+                } catch (IOException ignorada) {
+                    // a resposta já tinha sido iniciada
+                }
             } catch (Exception e) {
                 System.err.println("Erro em " + troca.getRequestURI().getPath() + ": " + e);
                 try {
