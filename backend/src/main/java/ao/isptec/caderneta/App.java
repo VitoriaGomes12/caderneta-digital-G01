@@ -1,5 +1,10 @@
 package ao.isptec.caderneta;
 
+import ao.isptec.caderneta.controller.AuthController;
+import ao.isptec.caderneta.dao.UtilizadorDao;
+import ao.isptec.caderneta.dao.UtilizadorDaoMemoria;
+import ao.isptec.caderneta.security.GestorSessoes;
+import ao.isptec.caderneta.util.Http;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -38,12 +43,17 @@ public class App {
         HttpServer servidor = HttpServer.create(new InetSocketAddress(PORTA), 0);
 
         // Rota de teste da API: confirma que o backend responde
-        servidor.createContext("/api/saude", troca ->
+        servidor.createContext("/api/saude", Http.seguro(troca ->
                 responder(troca, 200, "text/plain; charset=UTF-8",
-                        "ok".getBytes(StandardCharsets.UTF_8)));
+                        "ok".getBytes(StandardCharsets.UTF_8))));
+
+        // Autenticação: login, logout e rota protegida de exemplo
+        UtilizadorDao utilizadores = UtilizadorDaoMemoria.comDadosDeTeste();
+        GestorSessoes sessoes = new GestorSessoes();
+        new AuthController(utilizadores, sessoes).registar(servidor);
 
         // Todas as outras rotas servem ficheiros da pasta frontend/
-        servidor.createContext("/", troca -> servirFicheiro(troca, raiz));
+        servidor.createContext("/", Http.seguro(troca -> servirFicheiro(troca, raiz)));
 
         servidor.start();
         System.out.println("Servidor a correr em http://localhost:" + PORTA);
