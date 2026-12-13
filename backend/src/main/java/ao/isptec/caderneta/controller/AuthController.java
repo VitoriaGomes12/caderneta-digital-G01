@@ -1,5 +1,6 @@
 package ao.isptec.caderneta.controller;
 
+import ao.isptec.caderneta.security.GuardaDeAcesso;
 import ao.isptec.caderneta.dao.UtilizadorDao;
 import ao.isptec.caderneta.model.Utilizador;
 import ao.isptec.caderneta.security.Autenticacao;
@@ -109,5 +110,11 @@ public class AuthController {
         return "{\"id\":" + s.utilizadorId()
                 + ",\"username\":" + Http.aspas(s.username())
                 + ",\"perfil\":" + Http.aspas(s.perfil().name()) + "}";
+    }
+
+     public void registar(HttpServer servidor, GuardaDeAcesso guarda) {
+        guarda.registar(servidor, "/api/login", this::login);
+        guarda.registar(servidor, "/api/logout", this::logout);
+        guarda.registar(servidor, "/api/eu", this::eu);
     }
 }

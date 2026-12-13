@@ -1,12 +1,15 @@
 package ao.isptec.caderneta;
 
-import ao.isptec.caderneta.controller.UtilizadorController;
-import ao.isptec.caderneta.security.Autenticacao;
-import ao.isptec.caderneta.service.UtilizadorServico;
 import ao.isptec.caderneta.controller.AuthController;
+import ao.isptec.caderneta.controller.MenuController;
+import ao.isptec.caderneta.controller.UtilizadorController;
 import ao.isptec.caderneta.dao.UtilizadorDao;
 import ao.isptec.caderneta.dao.UtilizadorDaoMemoria;
+import ao.isptec.caderneta.security.Autenticacao;
 import ao.isptec.caderneta.security.GestorSessoes;
+import ao.isptec.caderneta.security.GuardaDeAcesso;
+import ao.isptec.caderneta.security.PoliticaAcesso;
+import ao.isptec.caderneta.service.UtilizadorServico;
 import ao.isptec.caderneta.util.Http;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -45,20 +48,22 @@ public class App {
 
         HttpServer servidor = HttpServer.create(new InetSocketAddress(PORTA), 0);
 
-        // Rota de teste da API: confirma que o backend responde
-        servidor.createContext("/api/saude", Http.seguro(troca ->
-                responder(troca, 200, "text/plain; charset=UTF-8",
-                        "ok".getBytes(StandardCharsets.UTF_8))));
-
-                // Autenticação: login, logout e rota protegida de exemplo
-        UtilizadorDao utilizadores = UtilizadorDaoMemoria.comDadosDeTeste();
+        // Sessões e política de acesso: uma só tabela de regras para toda a API
         GestorSessoes sessoes = new GestorSessoes();
-        new AuthController(utilizadores, sessoes).registar(servidor);
+        Autenticacao autenticacao = new Autenticacao(sessoes);
+        GuardaDeAcesso guarda = new GuardaDeAcesso(PoliticaAcesso.padrao(), autenticacao);
 
-        // Gestão de utilizadores (só ADMIN)
-        UtilizadorServico servicoUtilizadores = new UtilizadorServico(utilizadores, sessoes);
-        new UtilizadorController(servicoUtilizadores, new Autenticacao(sessoes))
-                .registar(servidor);
+        // Rota de teste da API: confirma que o backend responde
+        guarda.registar(servidor, "/api/saude", troca ->
+                responder(troca, 200, "text/plain; charset=UTF-8",
+                        "ok".getBytes(StandardCharsets.UTF_8)));
+
+        // Controladores da API
+        UtilizadorDao utilizadores = UtilizadorDaoMemoria.comDadosDeTeste();
+        new AuthController(utilizadores, sessoes).registar(servidor, guarda);
+        new UtilizadorController(new UtilizadorServico(utilizadores, sessoes), autenticacao)
+                .registar(servidor, guarda);
+        new MenuController(autenticacao).registar(servidor, guarda);
 
         // Todas as outras rotas servem ficheiros da pasta frontend/
         servidor.createContext("/", Http.seguro(troca -> servirFicheiro(troca, raiz)));

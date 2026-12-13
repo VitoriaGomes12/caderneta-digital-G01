@@ -1,5 +1,6 @@
 package ao.isptec.caderneta.controller;
 
+import ao.isptec.caderneta.security.GuardaDeAcesso;
 import ao.isptec.caderneta.model.Perfil;
 import ao.isptec.caderneta.model.Utilizador;
 import ao.isptec.caderneta.security.Autenticacao;
@@ -110,5 +111,9 @@ public class UtilizadorController {
     private static String jsonLista(List<Utilizador> lista) {
         return lista.stream().map(UtilizadorController::json)
                 .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    public void registar(HttpServer servidor, GuardaDeAcesso guarda) {
+        guarda.registar(servidor, BASE, this::tratar);
     }
 }
