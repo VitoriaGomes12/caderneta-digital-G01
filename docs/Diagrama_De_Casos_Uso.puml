@@ -1,0 +1,145 @@
+@startuml
+title Diagrama Geral de Casos de Uso\nCaderneta Digital do Coordenador de Turno
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+    BackgroundColor White
+    BorderColor #334155
+    ArrowColor #334155
+}
+skinparam rectangle {
+    BorderColor #64748b
+}
+
+actor "Utilizador" as U
+actor "Director" as D
+actor "Coordenador\nde turno" as C
+
+D --|> U
+C --|> U
+
+rectangle "Caderneta Digital do Coordenador de Turno" {
+
+    package "Acesso e administração" {
+        usecase "Iniciar sessão" as UC01
+        usecase "Terminar sessão" as UC02
+        usecase "Gerir utilizadores" as UC03
+        usecase "Atribuir perfil" as UC04
+        usecase "Associar coordenador\na um turno" as UC05
+        usecase "Gerir turnos" as UC06
+        usecase "Gerir cursos" as UC07
+        usecase "Gerir classes" as UC08
+    }
+
+    package "Turmas e alunos" {
+        usecase "Gerir turmas" as UC09
+        usecase "Gerir alunos" as UC10
+    }
+
+    package "Ocorrências" {
+        usecase "Gerir ocorrências" as UC11
+        usecase "Associar alunos\nà ocorrência" as UC12
+        usecase "Definir papel de cada aluno\nna ocorrência" as UC13
+        usecase "Gerir intervenientes\nda ocorrência" as UC14
+    }
+
+    package "Medidas e histórico" {
+        usecase "Gerir medidas aplicadas" as UC15
+        usecase "Acompanhar cumprimento\ndas medidas" as UC16
+        usecase "Consultar histórico\nindividual do aluno" as UC17
+    }
+}
+
+U --> UC01
+U --> UC02
+
+D --> UC03
+D --> UC06
+D --> UC07
+D --> UC08
+
+UC03 ..> UC04 : <<include>>
+UC03 ..> UC05 : <<include>>
+
+C --> UC09
+C --> UC10
+C --> UC11
+C --> UC12
+C --> UC14
+C --> UC15
+C --> UC16
+C --> UC17
+
+UC12 ..> UC13 : <<include>>
+
+note right of UC03
+  Operações: registar, listar,
+  editar, consultar e desactivar.
+end note
+
+note right of UC06
+  Operações: registar, listar,
+  editar, consultar e remover.
+end note
+
+note right of UC09
+  Operações: registar, listar,
+  editar, consultar e remover.
+  Apenas turmas do seu turno.
+end note
+
+note right of UC10
+  Operações: registar, listar,
+  editar, consultar e desactivar.
+end note
+
+note right of UC11
+  Dados: data, hora, local, tipo,
+  gravidade e descrição detalhada.
+  Operações: registar, listar,
+  editar, consultar e remover.
+end note
+
+note bottom of UC12
+  Uma ocorrência pode envolver
+  vários alunos e um aluno pode
+  estar associado a várias ocorrências.
+  Papel: autor, vítima ou outro.
+end note
+
+note right of UC14
+  Operações: registar, listar,
+  editar, consultar e remover.
+  Tipo: testemunha, professor
+  ou funcionário; inclui observação.
+end note
+
+note right of UC15
+  Medida associada a um aluno
+  numa ocorrência. Inclui descrição,
+  decisão, data da decisão e prazo.
+end note
+
+note right of UC16
+  Estado: pendente ou cumprida;
+  regista data de cumprimento.
+  Pendente com prazo ultrapassado
+  é apresentada como "em atraso".
+end note
+
+note right of UC17
+  Apresenta ocorrências e medidas
+  do aluno por ordem cronológica.
+end note
+
+note bottom of UC01
+  O acesso às funcionalidades e aos dados
+  é condicionado pelo perfil e, para o
+  coordenador, pelo turno. As permissões
+  devem ser verificadas no servidor.
+end note
+
+@enduml

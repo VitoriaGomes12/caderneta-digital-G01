@@ -1,4 +1,3 @@
-
 -- =========================================
 -- CADERNETA DIGITAL DO COORDENADOR DE TURNO
 -- Base de Dados: SQLite
@@ -42,14 +41,12 @@ CREATE TABLE IF NOT EXISTS turma (
 -- 5. ALUNOS
 CREATE TABLE IF NOT EXISTS aluno (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    numero_matricula VARCHAR(30) NOT NULL UNIQUE,
-    nome_completo VARCHAR(150) NOT NULL,
-    data_nascimento DATE,
-    sexo VARCHAR(20),
-    email VARCHAR(120),
-    telefone VARCHAR(30),
-    endereco VARCHAR(200),
-    estado VARCHAR(20) DEFAULT 'Ativo'
+    numero_processo VARCHAR(20) NOT NULL UNIQUE,
+    nome VARCHAR(150) NOT NULL,
+    data_nascimento DATE NOT NULL,
+    contacto VARCHAR(30),
+    ativo INTEGER NOT NULL DEFAULT 1
+        CHECK (ativo IN (0, 1))
 );
 
 -- 6. ASSOCIACAO ENTRE ALUNOS E TURMAS
