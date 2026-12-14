@@ -1,306 +1,275 @@
 'use strict';
 
-/*
- * Página de alunos: lista, pesquisa, criar, editar e apagar.
- *
- * Fala com a API do backend:
- *   GET /api/alunos, POST /api/alunos, PUT /api/alunos/{id}, DELETE /api/alunos/{id}
- *
- * Regras de segurança e acessibilidade seguidas aqui:
- *  - NUNCA usamos innerHTML com dados vindos da API. Usamos textContent,
- *    que trata tudo como texto (protege contra XSS).
- *  - Mensagens de erro ligadas a cada campo (aria-describedby / aria-invalid).
- *  - Foco do teclado movido para onde faz sentido ao abrir/fechar o formulário.
- *  - A validação feita aqui é só uma ajuda ao utilizador; quem manda é o servidor.
+/* Gestão de alunos: lista, pesquisa, filtro, criação, edição e desactivação.
+ * API esperada: GET/POST /api/alunos; PUT/DELETE /api/alunos/{id}; GET /api/turmas.
+ * A associação turmaId é enviada no corpo quando uma turma é seleccionada.
+ * Se o backend usar outro contrato, ajustar apenas montarCorpoAluno() e normalizarAluno().
  */
-
 const URL_ALUNOS = '/api/alunos';
-const URL_TURMAS = '/api/turmas';   // AJUSTAR ao endpoint real das turmas do B
-
-// ----------------------------------------------------------------- estado
-let alunos = [];          // lista completa vinda da API
-let turmas = new Map();   // id da turma -> nome da turma
-let editarId = null;      // null = a criar um aluno novo; número = a editar esse aluno
-
-// Atalho para document.getElementById
+const URL_TURMAS = '/api/turmas';
+const CAMPOS = ['nome', 'numeroProcesso', 'dataNascimento', 'contacto', 'turmaId'];
+let alunos = [];
+let turmas = new Map();
+let editarId = null;
+let temporizadorMensagem = null;
 const $ = (id) => document.getElementById(id);
 
-// Campos do formulário que têm mensagem de erro própria
-const CAMPOS = ['nome', 'numeroProcesso', 'dataNascimento', 'contacto'];
-
-// ------------------------------------------------------------ pedidos HTTP
-/**
- * Faz um pedido à API e devolve o JSON da resposta (ou null se vier vazia).
- * Se algo correr mal, lança um Error com uma mensagem pronta a mostrar.
- * NOTA: se o B já tem um api.js com uma função assim, usa a dele.
- */
 async function pedir(metodo, url, corpo) {
   let resposta;
   try {
     resposta = await fetch(url, {
       method: metodo,
-      headers: corpo ? { 'Content-Type': 'application/json' } : {},
-      body: corpo ? JSON.stringify(corpo) : undefined,
+      headers: corpo ? { 'Content-Type': 'application/json', 'Accept': 'application/json' } : { 'Accept': 'application/json' },
+      body: corpo ? JSON.stringify(corpo) : undefined
     });
-  } catch (e) {
-    // fetch só falha assim quando não há ligação ao servidor
-    throw new Error('Não foi possível contactar o servidor.');
+  } catch (_) {
+    throw new Error('Não foi possível contactar o servidor. Verifique a ligação e tente novamente.');
   }
-  if (resposta.status === 204) return null;      // apagar: sem conteúdo
+  if (resposta.status === 204) return null;
   let dados = null;
-  try { dados = await resposta.json(); } catch (e) { /* resposta sem JSON */ }
+  try { dados = await resposta.json(); } catch (_) { /* resposta sem JSON */ }
   if (!resposta.ok) {
-    // O backend responde { "erro": "mensagem" } nos erros 400 e 404.
-    // TODO(A): quando houver login, tratar aqui o 401 (ir para o login) e o 403.
-    throw new Error(dados && dados.erro ? dados.erro : 'Ocorreu um erro (código ' + resposta.status + ').');
+    const mensagemServidor = dados && (dados.erro || dados.mensagem || dados.message);
+    const erro = new Error(mensagemServidor || mensagemHttp(resposta.status));
+    erro.status = resposta.status;
+    erro.dados = dados;
+    throw erro;
   }
   return dados;
 }
 
-// --------------------------------------------------------------- mensagens
-let temporizador = null;
-
-/** Mostra uma mensagem de sucesso durante uns segundos (anunciada por leitores de ecrã). */
-function anunciar(texto) {
-  const caixa = $('mensagem');
-  caixa.textContent = texto;
-  caixa.hidden = false;
-  clearTimeout(temporizador);
-  temporizador = setTimeout(() => { caixa.hidden = true; }, 6000);
+function mensagemHttp(status) {
+  if (status === 400 || status === 422) return 'Alguns dados não foram aceites. Verifique os campos assinalados e corrija-os.';
+  if (status === 404) return 'O registo ou recurso solicitado já não existe. Actualize a página e tente novamente.';
+  if (status === 409) return 'Já existe um aluno com esse número de processo. Introduza um número diferente.';
+  if (status === 401) return 'A sua sessão terminou. Inicie sessão novamente.';
+  if (status === 403) return 'Não tem permissão para realizar esta operação. Contacte o administrador.';
+  return 'O servidor não conseguiu concluir a operação. Tente novamente; se o problema persistir, contacte o suporte.';
 }
 
+function anunciar(texto) {
+  $('mensagem').textContent = texto;
+  $('mensagem').hidden = false;
+  clearTimeout(temporizadorMensagem);
+  temporizadorMensagem = setTimeout(() => { $('mensagem').hidden = true; }, 7000);
+}
 function mostrarErroGeral(texto) {
   $('erro-geral').textContent = texto;
   $('erro-geral').hidden = false;
 }
-
-function limparErroGeral() {
-  $('erro-geral').hidden = true;
+function limparErroGeral() { $('erro-geral').hidden = true; $('erro-geral').textContent = ''; }
+function normalizar(v) {
+  return String(v ?? '').toLocaleLowerCase('pt').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function formatarData(iso) {
+  const partes = String(iso ?? '').slice(0, 10).split('-');
+  return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : (iso || '—');
+}
+function hojeISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-// ------------------------------------------------------------------ dados
+// Normaliza respostas que possam vir com nomes de propriedades alternativos.
+function normalizarAluno(a) {
+  const associacao = a.turmaId ?? a.turma_id ?? a.turma?.id ?? a.turma?.turmaId ?? null;
+  return {
+    ...a,
+    id: a.id,
+    nome: a.nome ?? a.nomeCompleto ?? a.nome_completo ?? '',
+    numeroProcesso: a.numeroProcesso ?? a.numero_processo ?? a.numeroMatricula ?? a.numero_matricula ?? '',
+    dataNascimento: String(a.dataNascimento ?? a.data_nascimento ?? '').slice(0, 10),
+    contacto: a.contacto ?? a.telefone ?? '',
+    turmaId: associacao == null ? null : Number(associacao),
+    turmaNome: a.turmaNome ?? a.turma_nome ?? a.turma?.nome ?? null
+  };
+}
+
 async function carregarTurmas() {
-  const select = $('turmaId');
+  const selectForm = $('turmaId');
+  const selectFiltro = $('filtro-turma');
   try {
-    const lista = await pedir('GET', URL_TURMAS);
+    const resposta = await pedir('GET', URL_TURMAS);
+    const lista = Array.isArray(resposta) ? resposta : (resposta?.dados ?? resposta?.turmas ?? []);
+    turmas.clear();
     for (const t of lista) {
-      turmas.set(t.id, t.nome);
-      const opcao = document.createElement('option');
-      opcao.value = String(t.id);
-      opcao.textContent = t.nome;          // textContent: nunca innerHTML
-      select.appendChild(opcao);
+      const id = t.id ?? t.turmaId;
+      const nome = t.nome ?? t.designacao ?? `Turma ${id}`;
+      if (id == null) continue;
+      turmas.set(Number(id), nome);
+      const op = document.createElement('option');
+      op.value = String(id); op.textContent = nome;
+      selectForm.appendChild(op);
+      const opFiltro = op.cloneNode(true);
+      selectFiltro.appendChild(opFiltro);
     }
-  } catch (e) {
-    // As turmas são do B e podem ainda não existir: a página continua a
-    // funcionar, só sem escolher turma.
+  } catch (_) {
     $('aviso-turmas').hidden = false;
+    selectFiltro.disabled = true;
   }
 }
 
 async function carregarAlunos() {
   try {
-    alunos = await pedir('GET', URL_ALUNOS);
+    const resposta = await pedir('GET', URL_ALUNOS);
+    const lista = Array.isArray(resposta) ? resposta : (resposta?.dados ?? resposta?.alunos ?? []);
+    alunos = lista.map(normalizarAluno).filter(a => a.ativo !== false && a.ativo !== 0 && a.estado !== 'Inativo');
     limparErroGeral();
+    desenharTabela();
   } catch (e) {
     alunos = [];
+    desenharTabela();
     mostrarErroGeral(e.message);
   }
-  desenharTabela();
 }
 
-// ----------------------------------------------------------------- tabela
-/** Tira acentos e maiúsculas, para pesquisar "joao" e encontrar "João". */
-function normalizar(texto) {
-  return String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-/** "2010-05-14" -> "14/05/2010" (sem usar Date, para não haver problemas de fuso horário). */
-function formatarData(iso) {
-  const partes = String(iso).split('-');
-  return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : String(iso);
-}
-
-function criarCelula(texto) {
-  const td = document.createElement('td');
-  td.textContent = texto;
-  return td;
-}
-
-function criarBotao(texto, classe, rotulo, aoClicar) {
+function botaoAcao(texto, classe, rotulo, callback) {
   const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'btn btn-sm ' + classe;
-  b.textContent = texto;
-  // aria-label: o leitor de ecrã lê "Editar aluno Maria" em vez de só "Editar"
-  b.setAttribute('aria-label', rotulo);
-  b.addEventListener('click', aoClicar);
+  b.type = 'button'; b.className = `btn btn-sm ${classe}`;
+  b.textContent = texto; b.setAttribute('aria-label', rotulo);
+  b.addEventListener('click', callback);
   return b;
 }
-
 function desenharTabela() {
-  const corpo = $('corpo-tabela');
-  corpo.replaceChildren();                       // limpa as linhas antigas
-
   const termo = normalizar($('pesquisa').value.trim());
-  const visiveis = alunos.filter((a) =>
-    normalizar(a.nome).includes(termo) || normalizar(a.numeroProcesso).includes(termo));
-
-  if (visiveis.length === 0) {
-    const tr = document.createElement('tr');
-    const td = criarCelula(alunos.length === 0
-      ? 'Ainda não há alunos registados.'
-      : 'Nenhum aluno corresponde à pesquisa.');
-    td.colSpan = 6;
-    tr.appendChild(td);
-    corpo.appendChild(tr);
-    return;
-  }
-
-  for (const a of visiveis) {
-    const tr = document.createElement('tr');
-    tr.appendChild(criarCelula(a.numeroProcesso));
-    tr.appendChild(criarCelula(a.nome));
-    tr.appendChild(criarCelula(formatarData(a.dataNascimento)));
-    tr.appendChild(criarCelula(a.contacto || '—'));
-    // Mostra o nome da turma se o conhecermos; senão o número; senão "—"
-    tr.appendChild(criarCelula(a.turmaId == null ? '—' : (turmas.get(a.turmaId) || 'Turma ' + a.turmaId)));
-
-    const acoes = document.createElement('td');
-    acoes.className = 'text-nowrap';
-    acoes.appendChild(criarBotao('Editar', 'btn-outline-primary me-2',
-      'Editar aluno ' + a.nome, () => abrirFormulario(a)));
-    acoes.appendChild(criarBotao('Apagar', 'btn-outline-danger',
-      'Apagar aluno ' + a.nome, () => apagarAluno(a)));
-    tr.appendChild(acoes);
-    corpo.appendChild(tr);
-  }
+  const turmaEscolhida = $('filtro-turma').value;
+  const filtrados = alunos.filter(a => {
+    const correspondeTexto = normalizar(a.nome).includes(termo) || normalizar(a.numeroProcesso).includes(termo);
+    const correspondeTurma = !turmaEscolhida || String(a.turmaId ?? '') === turmaEscolhida;
+    return correspondeTexto && correspondeTurma;
+  });
+  const colunas = [
+    { valor: a => a.numeroProcesso },
+    { valor: a => a.nome },
+    { valor: a => formatarData(a.dataNascimento) },
+    { valor: a => a.contacto || '—' },
+    { valor: a => a.turmaNome || (a.turmaId == null ? '—' : turmas.get(a.turmaId) || `Turma ${a.turmaId}`) },
+    { classe: 'text-nowrap', render: a => {
+      const grupo = document.createElement('div'); grupo.className = 'd-flex flex-wrap gap-2';
+      grupo.appendChild(botaoAcao('Editar', 'btn-outline-primary', `Editar aluno ${a.nome}`, () => abrirFormulario(a)));
+      grupo.appendChild(botaoAcao('Apagar', 'btn-outline-danger', `Desactivar aluno ${a.nome}`, () => apagarAluno(a)));
+      return grupo;
+    }}
+  ];
+  const mensagem = alunos.length === 0 ? 'Ainda não há alunos activos registados.' : 'Nenhum aluno corresponde aos critérios de pesquisa e filtro.';
+  window.TabelaReutilizavel.renderizar({ corpo: $('corpo-tabela'), colunas, linhas: filtrados, mensagemVazia: mensagem });
+  $('contador-resultados').textContent = `${filtrados.length} aluno(s) encontrado(s).`;
 }
 
-// ------------------------------------------------------------- formulário
 function limparErrosCampos() {
   for (const campo of CAMPOS) {
     $(campo).classList.remove('is-invalid');
     $(campo).removeAttribute('aria-invalid');
-    $('erro-' + campo).textContent = '';
+    const erro = $('erro-' + campo);
+    if (erro) erro.textContent = '';
   }
-  $('erro-form').hidden = true;
+  $('erro-form').hidden = true; $('erro-form').textContent = '';
 }
-
 function erroNoCampo(campo, texto) {
-  $(campo).classList.add('is-invalid');          // borda vermelha do Bootstrap
-  $(campo).setAttribute('aria-invalid', 'true'); // diz ao leitor de ecrã que está inválido
-  $('erro-' + campo).textContent = texto;        // a mensagem está ligada via aria-describedby
+  $(campo).classList.add('is-invalid');
+  $(campo).setAttribute('aria-invalid', 'true');
+  $('erro-' + campo).textContent = texto;
 }
-
-/** Abre o formulário vazio (aluno = null) ou preenchido para editar. */
-function abrirFormulario(aluno) {
-  limparErrosCampos();
-  limparErroGeral();
+function abrirFormulario(aluno = null) {
+  limparErrosCampos(); limparErroGeral();
   editarId = aluno ? aluno.id : null;
   $('titulo-form').textContent = aluno ? 'Editar aluno' : 'Novo aluno';
-  $('nome').value = aluno ? aluno.nome : '';
-  $('numeroProcesso').value = aluno ? aluno.numeroProcesso : '';
-  $('dataNascimento').value = aluno ? aluno.dataNascimento : '';
-  $('contacto').value = aluno && aluno.contacto ? aluno.contacto : '';
-  $('turmaId').value = aluno && aluno.turmaId != null ? String(aluno.turmaId) : '';
+  $('btn-guardar').textContent = aluno ? 'Guardar alterações' : 'Guardar';
+  $('nome').value = aluno?.nome ?? '';
+  $('numeroProcesso').value = aluno?.numeroProcesso ?? '';
+  $('dataNascimento').value = aluno?.dataNascimento ?? '';
+  $('contacto').value = aluno?.contacto ?? '';
+  $('turmaId').value = aluno?.turmaId == null ? '' : String(aluno.turmaId);
   $('painel-form').hidden = false;
-  $('painel-form').scrollIntoView({ block: 'nearest' });
-  $('nome').focus();                             // o teclado começa logo no primeiro campo
+  $('painel-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('nome').focus();
 }
-
 function fecharFormulario() {
-  $('painel-form').hidden = true;
-  editarId = null;
-  $('btn-novo').focus();                         // devolve o foco ao botão que abriu
+  $('painel-form').hidden = true; editarId = null;
+  $('form-aluno').reset(); limparErrosCampos(); $('btn-novo').focus();
 }
-
-/** Data de hoje no formato AAAA-MM-DD (hora local). */
-function hojeISO() {
-  const d = new Date();
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const dia = String(d.getDate()).padStart(2, '0');
-  return d.getFullYear() + '-' + mes + '-' + dia;
-}
-
-/** Valida os campos. Devolve true se estiver tudo bem. Mostra os erros junto a cada campo. */
 function validar() {
-  limparErrosCampos();
-  let primeiroErro = null;
-  const falha = (campo, texto) => {
-    erroNoCampo(campo, texto);
-    if (!primeiroErro) primeiroErro = campo;
-  };
-
+  limparErrosCampos(); let primeiroErro = null;
+  const falha = (campo, mensagem) => { erroNoCampo(campo, mensagem); primeiroErro ??= campo; };
   const nome = $('nome').value.trim();
-  if (nome === '') falha('nome', 'O nome é obrigatório.');
-  else if (nome.length > 100) falha('nome', 'O nome não pode ter mais de 100 caracteres.');
-
-  const proc = $('numeroProcesso').value.trim();
-  if (proc === '') falha('numeroProcesso', 'O número de processo é obrigatório.');
-  else if (proc.length > 20) falha('numeroProcesso', 'O número de processo não pode ter mais de 20 caracteres.');
-
+  const numero = $('numeroProcesso').value.trim();
   const data = $('dataNascimento').value;
-  if (data === '') falha('dataNascimento', 'A data de nascimento é obrigatória.');
-  else if (data > hojeISO()) falha('dataNascimento', 'A data de nascimento não pode estar no futuro.');
-
-  if ($('contacto').value.trim().length > 30) falha('contacto', 'O contacto não pode ter mais de 30 caracteres.');
-
-  if (primeiroErro) $(primeiroErro).focus();     // leva o teclado ao primeiro erro
+  const contacto = $('contacto').value.trim();
+  if (!nome) falha('nome', 'Introduza o nome completo do aluno.');
+  else if (nome.length > 150) falha('nome', 'Reduza o nome para, no máximo, 150 caracteres.');
+  if (!numero) falha('numeroProcesso', 'Introduza o número de processo do aluno.');
+  else if (numero.length > 20) falha('numeroProcesso', 'O número deve ter até 20 caracteres. Remova os caracteres excedentes.');
+  if (!data) falha('dataNascimento', 'Seleccione a data de nascimento do aluno.');
+  else if (data > hojeISO()) falha('dataNascimento', 'Seleccione uma data igual ou anterior à data de hoje.');
+  if (contacto.length > 30) falha('contacto', 'Introduza um contacto com até 30 caracteres.');
+  const turma = $('turmaId').value;
+  if (turma && !turmas.has(Number(turma))) falha('turmaId', 'Seleccione uma turma disponível na lista.');
+  if (primeiroErro) $(primeiroErro).focus();
   return primeiroErro === null;
 }
 
-async function guardarAluno(evento) {
-  evento.preventDefault();                       // impede o browser de recarregar a página
-  if (!validar()) return;
-
+// Mantém o contrato usado pelo frontend original: turmaId é opcional.
+// Se o backend separar a associação em /api/alunos/{id}/turma, adaptar esta função e guardarAluno.
+function montarCorpoAluno() {
   const turma = $('turmaId').value;
-  // O PUT substitui o aluno todo, por isso enviamos SEMPRE todos os campos.
-  const corpo = {
+  return {
     nome: $('nome').value.trim(),
     numeroProcesso: $('numeroProcesso').value.trim(),
     dataNascimento: $('dataNascimento').value,
     contacto: $('contacto').value.trim() || null,
-    turmaId: turma === '' ? null : Number(turma),
+    turmaId: turma === '' ? null : Number(turma)
   };
-
+}
+function mensagemErroFormulario(erro) {
+  const texto = normalizar(erro.message);
+  if (erro.status === 409 || texto.includes('duplic') || texto.includes('unique')) {
+    erroNoCampo('numeroProcesso', 'Este número de processo já está registado. Introduza um número diferente.');
+    $('numeroProcesso').focus();
+    return;
+  }
+  if (texto.includes('turma')) {
+    erroNoCampo('turmaId', 'A turma não foi aceite. Actualize a lista ou seleccione outra turma.');
+    $('turmaId').focus();
+    return;
+  }
+  $('erro-form').textContent = erro.message;
+  $('erro-form').hidden = false;
+  $('erro-form').focus?.();
+}
+async function guardarAluno(evento) {
+  evento.preventDefault();
+  if (!validar()) return;
+  const corpo = montarCorpoAluno();
   const botao = $('btn-guardar');
-  botao.disabled = true;                         // evita cliques duplos
+  botao.disabled = true;
   try {
-    if (editarId === null) await pedir('POST', URL_ALUNOS, corpo);
-    else await pedir('PUT', URL_ALUNOS + '/' + editarId, corpo);
     const eraNovo = editarId === null;
+    await pedir(eraNovo ? 'POST' : 'PUT', eraNovo ? URL_ALUNOS : `${URL_ALUNOS}/${encodeURIComponent(editarId)}`, corpo);
     fecharFormulario();
     await carregarAlunos();
-    anunciar(eraNovo ? 'Aluno criado com sucesso.' : 'Aluno atualizado com sucesso.');
+    anunciar(eraNovo ? 'Aluno registado com sucesso.' : 'Dados do aluno actualizados com sucesso.');
   } catch (e) {
-    // Erro vindo do servidor (duplicado, turma inexistente...): mostrado no topo do formulário.
-    $('erro-form').textContent = e.message;
-    $('erro-form').hidden = false;
-  } finally {
-    botao.disabled = false;
-  }
+    mensagemErroFormulario(e);
+  } finally { botao.disabled = false; }
 }
-
 async function apagarAluno(aluno) {
-  // Confirmação antes de apagar (não se pode desfazer).
-  if (!confirm('Apagar o aluno ' + aluno.nome + '? Esta ação não pode ser desfeita.')) return;
+  const confirmar = confirm(`Pretende desactivar o aluno ${aluno.nome}? O registo histórico será preservado, se o backend implementar eliminação lógica.`);
+  if (!confirmar) return;
   try {
-    await pedir('DELETE', URL_ALUNOS + '/' + aluno.id);
+    await pedir('DELETE', `${URL_ALUNOS}/${encodeURIComponent(aluno.id)}`);
     await carregarAlunos();
-    anunciar('Aluno apagado.');
-  } catch (e) {
-    mostrarErroGeral(e.message);
-  }
-  $('titulo-pagina').focus();                    // o foco não fica num botão que desapareceu
+    anunciar('Operação concluída. A lista foi actualizada.');
+    $('pesquisa').focus();
+  } catch (e) { mostrarErroGeral(e.message); }
 }
 
-// ------------------------------------------------------------------ arranque
 document.addEventListener('DOMContentLoaded', async () => {
-  $('dataNascimento').max = hojeISO();           // o calendário não deixa escolher o futuro
-  $('btn-novo').addEventListener('click', () => abrirFormulario(null));
+  $('dataNascimento').max = hojeISO();
+  $('btn-novo').addEventListener('click', () => abrirFormulario());
   $('btn-cancelar').addEventListener('click', fecharFormulario);
   $('form-aluno').addEventListener('submit', guardarAluno);
-  $('pesquisa').addEventListener('input', desenharTabela);   // filtra enquanto se escreve
+  $('pesquisa').addEventListener('input', desenharTabela);
+  $('filtro-turma').addEventListener('change', desenharTabela);
   await carregarTurmas();
   await carregarAlunos();
 });
