@@ -274,8 +274,11 @@ Revisão por sprint (actualizar em cada retrospectiva):
 |---|---|---|
 | Git e GitHub | | |
 | GitHub Projects | | |
-| Java (servidor HTTP do JDK) + SQLite | | |
 | JavaScript e Bootstrap | | |
+| Java 17+ e HttpServer do JDK | Backend | Sem framework, para dominar o protocolo HTTP |
+| Maven | Compilar e arrancar | Um só comando para qualquer membro |
+| VS Code | Editor | <confirmar com o grupo> |
+| `curl` e `jshell` | Testar a API e as classes | Já vêm com o sistema e com o JDK, sem instalar nada |
 | (outras, se existirem) | | |
 
 ## Regras de uso da IA (Actividade 8):
