@@ -5,41 +5,34 @@ import ao.isptec.caderneta.util.ValidacaoException;
 import java.time.LocalDate;
 
 /**
- * Entidade Aluno: representa uma linha da tabela "aluno".
- * Herda nome e contacto da Pessoa e acrescenta o que é só do aluno.
+ * Entidade Aluno: representa os dados próprios de um aluno.
  *
- * Todos os dados dos alunos são FICTÍCIOS (Lei n.º 22/11).
+ * A associação à turma não é guardada nesta classe. É gerida pela tabela
+ * aluno_turma, através do AlunoDao, mantendo separadas as responsabilidades.
+ *
+ * Todos os dados de teste dos alunos devem ser fictícios.
  */
 public class Aluno extends Pessoa {
 
-    // Long (e não long) porque, antes de guardar na BD, o aluno ainda
-    // não tem id: fica null. A BD é que gera o número.
+    // Fica null antes da inserção; a base de dados gera o identificador.
     private Long id;
+
     private String numeroProcesso;
     private LocalDate dataNascimento;
-    // Também pode ser null: o aluno pode existir sem turma.
-    // (A ligação às turmas é a tarefa "Associar alunos a turmas", 13-14 Dez.)
-    private Long turmaId;
 
-    /**
-     * Construtor: cria o aluno já com os valores validados.
-     * Usamos os setters lá dentro para a validação ficar num só sítio.
-     */
     public Aluno(Long id, String nome, String numeroProcesso,
-                 LocalDate dataNascimento, String contacto, Long turmaId) {
+                 LocalDate dataNascimento, String contacto) {
         this.id = id;
-        setNome(nome);                       // validação herdada da Pessoa
+        setNome(nome);
         setNumeroProcesso(numeroProcesso);
         setDataNascimento(dataNascimento);
-        setContacto(contacto);               // validação herdada da Pessoa
-        setTurmaId(turmaId);
+        setContacto(contacto);
     }
 
     public Long getId() {
         return id;
     }
 
-    // O id só é definido depois de a BD o gerar (ver AlunoDao.guardar).
     public void setId(Long id) {
         this.id = id;
     }
@@ -50,12 +43,19 @@ public class Aluno extends Pessoa {
 
     public void setNumeroProcesso(String numeroProcesso) {
         if (numeroProcesso == null || numeroProcesso.isBlank()) {
-            throw new ValidacaoException("O número de processo é obrigatório.");
+            throw new ValidacaoException(
+                    "O número de processo é obrigatório."
+            );
         }
+
         String limpo = numeroProcesso.trim();
+
         if (limpo.length() > 20) {
-            throw new ValidacaoException("O número de processo não pode ter mais de 20 caracteres.");
+            throw new ValidacaoException(
+                    "O número de processo não pode ter mais de 20 caracteres."
+            );
         }
+
         this.numeroProcesso = limpo;
     }
 
@@ -65,22 +65,17 @@ public class Aluno extends Pessoa {
 
     public void setDataNascimento(LocalDate dataNascimento) {
         if (dataNascimento == null) {
-            throw new ValidacaoException("A data de nascimento é obrigatória.");
+            throw new ValidacaoException(
+                    "A data de nascimento é obrigatória."
+            );
         }
+
         if (dataNascimento.isAfter(LocalDate.now())) {
-            throw new ValidacaoException("A data de nascimento não pode estar no futuro.");
+            throw new ValidacaoException(
+                    "A data de nascimento não pode estar no futuro."
+            );
         }
+
         this.dataNascimento = dataNascimento;
-    }
-
-    public Long getTurmaId() {
-        return turmaId;
-    }
-
-    public void setTurmaId(Long turmaId) {
-        if (turmaId != null && turmaId <= 0) {
-            throw new ValidacaoException("A turma indicada é inválida.");
-        }
-        this.turmaId = turmaId;
     }
 }
