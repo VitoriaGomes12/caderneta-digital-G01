@@ -1,5 +1,8 @@
 package ao.isptec.caderneta.util;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
@@ -18,8 +21,8 @@ public final class Http {
     private Http() {
     }
 
-    /** Envolve um tratador: erros inesperados viram 500, sem expor detalhes internos. */
-   public static HttpHandler seguro(HttpHandler tratador) {
+    /** Envolve um tratador: ErroHttp vira a resposta com o seu código; o resto vira 500. */
+    public static HttpHandler seguro(HttpHandler tratador) {
         return troca -> {
             try {
                 tratador.handle(troca);
@@ -72,6 +75,36 @@ public final class Http {
             String valor = i < 0 ? "" : par.substring(i + 1);
             campos.put(URLDecoder.decode(chave, StandardCharsets.UTF_8),
                        URLDecoder.decode(valor, StandardCharsets.UTF_8));
+        }
+        return campos;
+    }
+
+    /**
+     * Lê os campos do pedido, quer venham em JSON (Content-Type: application/json)
+     * quer em formulário (campo=valor&campo=valor). Só aceita valores simples.
+     * Lança IllegalArgumentException se o corpo for inválido ou grande demais.
+     */
+    public static Map<String, String> lerCampos(HttpExchange troca) throws IOException {
+        String corpo = lerCorpo(troca);
+        String tipo = troca.getRequestHeaders().getFirst("Content-Type");
+
+        if (tipo == null || !tipo.toLowerCase().contains("application/json")) {
+            return lerFormulario(corpo);
+        }
+
+        Map<String, String> campos = new HashMap<>();
+        try {
+            JsonElement raiz = JsonParser.parseString(corpo);
+            if (!raiz.isJsonObject()) {
+                throw new IllegalArgumentException("O corpo JSON tem de ser um objecto.");
+            }
+            for (Map.Entry<String, JsonElement> entrada : raiz.getAsJsonObject().entrySet()) {
+                if (entrada.getValue().isJsonPrimitive()) {
+                    campos.put(entrada.getKey(), entrada.getValue().getAsString());
+                }
+            }
+        } catch (JsonParseException e) {
+            throw new IllegalArgumentException("JSON inválido.");
         }
         return campos;
     }

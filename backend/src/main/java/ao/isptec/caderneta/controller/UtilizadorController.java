@@ -88,7 +88,7 @@ public class UtilizadorController {
 
     private static Map<String, String> campos(HttpExchange troca) throws IOException {
         try {
-            return Http.lerFormulario(Http.lerCorpo(troca));
+            return Http.lerCampos(troca);
         } catch (IllegalArgumentException e) {
             throw new ValidacaoException("Pedido inválido.");
         }

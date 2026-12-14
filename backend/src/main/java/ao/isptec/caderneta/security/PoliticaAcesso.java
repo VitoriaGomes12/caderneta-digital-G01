@@ -85,7 +85,9 @@ public class PoliticaAcesso {
                 .publica("/api/logout")
                 .permitir("/api/eu", Perfil.values())
                 .permitir("/api/menu", Perfil.values())
-                .permitir("/api/utilizadores", Perfil.ADMIN);
+                .permitir("/api/utilizadores", Perfil.ADMIN)
+                .permitir("/api/bd", Perfil.ADMIN)
+                .permitir("/api/tabelas", Perfil.ADMIN);
 
         // Estrutura escolar e alunos: ADMIN e COORDENADOR gerem, DIRECCAO consulta
         for (String rota : List.of("/api/cursos", "/api/turnos", "/api/classes",

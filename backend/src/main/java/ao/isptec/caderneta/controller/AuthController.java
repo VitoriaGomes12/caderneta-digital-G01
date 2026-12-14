@@ -46,7 +46,7 @@ public class AuthController {
 
         Map<String, String> campos;
         try {
-            campos = Http.lerFormulario(Http.lerCorpo(troca));
+            campos = Http.lerCampos(troca);
         } catch (IllegalArgumentException e) {
             Http.erro(troca, 400, "Pedido inválido.");
             return;
