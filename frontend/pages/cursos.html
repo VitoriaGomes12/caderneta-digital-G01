@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Cursos | Caderneta Digital</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-dark bg-dark px-4">
+        <a class="navbar-brand" href="../index.html">Caderneta Digital</a>
+        <span class="text-white">Gestão de Cursos</span>
+    </nav>
+
+    <main class="container py-5">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Gestão de Cursos</h2>
+                <p class="text-muted">Cadastrar, consultar, editar e eliminar cursos.</p>
+            </div>
+            <a href="../index.html" class="btn btn-outline-secondary">Voltar</a>
+        </div>
+
+        <div id="mensagem"></div>
+
+        <!-- Formulário -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0" id="tituloFormulario">Cadastrar novo curso</h5>
+            </div>
+
+            <div class="card-body">
+                <form id="formCurso">
+                    <input type="hidden" id="cursoId">
+
+                    <div class="mb-3">
+                        <label for="nomeCurso" class="form-label">Nome do curso</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="nomeCurso"
+                            placeholder="Ex.: Engenharia Informática"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="botaoGuardar">
+                        Cadastrar curso
+                    </button>
+
+                    <button type="button" class="btn btn-secondary d-none" id="botaoCancelar"
+                        onclick="cancelarEdicao()">
+                        Cancelar
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabela -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Cursos cadastrados</h5>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome do curso</th>
+                            <th class="text-end">Acções</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaCursos">
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">
+                                A carregar cursos...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="../js/api.js"></script>
+
+    <script>
+        const formulario = document.getElementById("formCurso");
+        const campoId = document.getElementById("cursoId");
+        const campoNome = document.getElementById("nomeCurso");
+        const listaCursos = document.getElementById("listaCursos");
+        const mensagem = document.getElementById("mensagem");
+
+        async function carregarCursos() {
+            try {
+                const cursos = await listarCursos();
+
+                listaCursos.innerHTML = "";
+
+                if (cursos.length === 0) {
+                    listaCursos.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">
+                                Ainda não existem cursos cadastrados.
+                            </td>
+                        </tr>`;
+                    return;
+                }
+
+                cursos.forEach(curso => {
+                    const linha = document.createElement("tr");
+
+                    const celulaId = document.createElement("td");
+                    celulaId.textContent = curso.id;
+
+                    const celulaNome = document.createElement("td");
+                    celulaNome.textContent = curso.nome;
+
+                    const celulaAcoes = document.createElement("td");
+                    celulaAcoes.className = "text-end";
+
+                    const botaoEditar = document.createElement("button");
+                    botaoEditar.className = "btn btn-sm btn-warning me-2";
+                    botaoEditar.textContent = "Editar";
+                    botaoEditar.addEventListener("click", () => editarCurso(curso));
+
+                    const botaoEliminar = document.createElement("button");
+                    botaoEliminar.className = "btn btn-sm btn-danger";
+                    botaoEliminar.textContent = "Eliminar";
+                    botaoEliminar.addEventListener("click", () => eliminarCurso(curso.id));
+
+                    celulaAcoes.append(botaoEditar, botaoEliminar);
+                    linha.append(celulaId, celulaNome, celulaAcoes);
+                    listaCursos.appendChild(linha);
+                });
+
+            } catch (erro) {
+                mostrarMensagem("Não foi possível carregar os cursos: " + erro.message, "danger");
+            }
+        }
+
+        formulario.addEventListener("submit", async function(evento) {
+            evento.preventDefault();
+
+            const nome = campoNome.value.trim();
+            const id = campoId.value;
+
+            if (!nome) {
+                mostrarMensagem("Introduza o nome do curso.", "warning");
+                return;
+            }
+
+            try {
+                if (id) {
+                    await atualizarCurso(id, nome);
+                    mostrarMensagem("Curso actualizado com sucesso!", "success");
+                } else {
+                    await cadastrarCurso(nome);
+                    mostrarMensagem("Curso cadastrado com sucesso!", "success");
+                }
+
+                cancelarEdicao();
+                await carregarCursos();
+
+            } catch (erro) {
+                mostrarMensagem("Erro: " + erro.message, "danger");
+            }
+        });
+
+        function editarCurso(curso) {
+            campoId.value = curso.id;
+            campoNome.value = curso.nome;
+
+            document.getElementById("tituloFormulario").textContent = "Actualizar curso";
+            document.getElementById("botaoGuardar").textContent = "Guardar alterações";
+            document.getElementById("botaoCancelar").classList.remove("d-none");
+
+            campoNome.focus();
+        }
+
+        function cancelarEdicao() {
+            formulario.reset();
+            campoId.value = "";
+
+            document.getElementById("tituloFormulario").textContent = "Cadastrar novo curso";
+            document.getElementById("botaoGuardar").textContent = "Cadastrar curso";
+            document.getElementById("botaoCancelar").classList.add("d-none");
+        }
+
+        async function eliminarCurso(id) {
+            if (!confirm("Tens a certeza de que pretendes eliminar este curso?")) {
+                return;
+            }
+
+            try {
+                await eliminarCursoAPI(id);
+                mostrarMensagem("Curso eliminado com sucesso!", "success");
+                await carregarCursos();
+
+            } catch (erro) {
+                mostrarMensagem("Erro ao eliminar: " + erro.message, "danger");
+            }
+        }
+
+        async function eliminarCursoAPI(id) {
+            return await requisicaoAPI(`/cursos/${id}`, {
+                method: "DELETE"
+            });
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            mensagem.innerHTML = "";
+
+            const alerta = document.createElement("div");
+            alerta.className = `alert alert-${tipo}`;
+            alerta.textContent = texto;
+
+            mensagem.appendChild(alerta);
+        }
+
+        carregarCursos();
+    </script>
+
+</body>
+</html>
