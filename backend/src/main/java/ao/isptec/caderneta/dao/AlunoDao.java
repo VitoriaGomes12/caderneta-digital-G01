@@ -16,19 +16,20 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Acesso à tabela "aluno" e à tabela de associação "aluno_turma".
+ * Acesso à tabela "aluno". É a única classe que tem SQL de alunos.
  *
- * Os dados próprios do aluno são guardados em "aluno".
- * A turma é guardada separadamente em "aluno_turma".
+ * SEGURANÇA: usamos sempre PreparedStatement com "?" em vez de juntar
+ * texto ao SQL. Assim o valor nunca é interpretado como SQL e fica
+ * protegido contra SQL injection.
  *
- * A estrutura considerada permite apenas uma turma por aluno:
- * aluno_turma deve ter aluno_id como PRIMARY KEY ou UNIQUE.
+ * Cada método abre a sua ligação e fecha-a no fim (try-with-resources:
+ * o que está dentro dos parênteses do "try" é fechado automaticamente).
  */
 public class AlunoDao implements Dao<Aluno> {
 
-    // Colunas existentes na tabela aluno; turma_id não pertence a esta tabela.
+    // Colunas da tabela, sempre pela mesma ordem, para o mapear() ler certo.
     private static final String COLUNAS =
-            "id, nome, numero_processo, data_nascimento, contacto";
+            "id, nome, numero_processo, data_nascimento, contacto, turma_id";
 
     private final FornecedorLigacao ligacoes;
 
@@ -37,22 +38,17 @@ public class AlunoDao implements Dao<Aluno> {
     }
 
     // ---------------------------------------------------------------- listar
-
     @Override
     public List<Aluno> listar() {
-        String sql = "SELECT " + COLUNAS
-                   + " FROM aluno WHERE ativo = 1 ORDER BY nome";
-
+        String sql = "SELECT " + COLUNAS + " FROM aluno WHERE ativo = 1 ORDER BY nome";
         try (Connection c = ligacoes.obter();
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             List<Aluno> alunos = new ArrayList<>();
-
-            while (rs.next()) {
+            while (rs.next()) {              // avança linha a linha
                 alunos.add(mapear(rs));
             }
-
             return alunos;
         } catch (SQLException e) {
             throw traduzir(e);
@@ -60,40 +56,33 @@ public class AlunoDao implements Dao<Aluno> {
     }
 
     // ---------------------------------------------------------- buscarPorId
-
     @Override
     public Optional<Aluno> buscarPorId(long id) {
-        String sql = "SELECT " + COLUNAS
-                   + " FROM aluno WHERE id = ? AND ativo = 1";
-
+        String sql = "SELECT " + COLUNAS + " FROM aluno WHERE id = ? AND ativo = 1";
         try (Connection c = ligacoes.obter();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            ps.setLong(1, id);
-
+            ps.setLong(1, id);               // 1 = primeiro "?" do SQL
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapear(rs));
                 }
-
-                return Optional.empty();
+                return Optional.empty();     // não encontrou
             }
         } catch (SQLException e) {
             throw traduzir(e);
         }
     }
 
-    // ---------------------------------------------------------------- guardar
-
+    // --------------------------------------------------------------- guardar
     @Override
     public Aluno guardar(Aluno aluno) {
         try (Connection c = ligacoes.obter()) {
             if (aluno.getId() == null) {
-                inserir(c, aluno);
+                inserir(c, aluno);           // sem id: é um aluno novo
             } else {
-                atualizar(c, aluno);
+                atualizar(c, aluno);         // com id: já existe, atualiza
             }
-
             return aluno;
         } catch (SQLException e) {
             throw traduzir(e);
@@ -101,16 +90,12 @@ public class AlunoDao implements Dao<Aluno> {
     }
 
     private void inserir(Connection c, Aluno aluno) throws SQLException {
-        String sql = "INSERT INTO aluno "
-                   + "(nome, numero_processo, data_nascimento, contacto) "
-                   + "VALUES (?, ?, ?, ?)";
-
-        try (PreparedStatement ps =
-                     c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+        String sql = "INSERT INTO aluno (nome, numero_processo, data_nascimento, contacto, turma_id) "
+                   + "VALUES (?, ?, ?, ?, ?)";
+        // RETURN_GENERATED_KEYS: pede à BD o id que ela acabou de criar.
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             preencher(ps, aluno);
-            ps.executeUpdate();
-
+            ps.executeUpdate();              // executa o INSERT
             try (ResultSet chaves = ps.getGeneratedKeys()) {
                 if (chaves.next()) {
                     aluno.setId(chaves.getLong(1));
@@ -120,153 +105,29 @@ public class AlunoDao implements Dao<Aluno> {
     }
 
     private void atualizar(Connection c, Aluno aluno) throws SQLException {
-        String sql = "UPDATE aluno SET "
-                   + "nome = ?, "
-                   + "numero_processo = ?, "
-                   + "data_nascimento = ?, "
-                   + "contacto = ? "
-                   + "WHERE id = ? AND ativo = 1";
-
+        String sql = "UPDATE aluno SET nome = ?, numero_processo = ?, data_nascimento = ?, "
+                   + "contacto = ?, turma_id = ? WHERE id = ? AND ativo = 1";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             preencher(ps, aluno);
-            ps.setLong(5, aluno.getId());
-
-            int linhas = ps.executeUpdate();
-
+            ps.setLong(6, aluno.getId());    // o 6.º "?" é o id do WHERE
+            int linhas = ps.executeUpdate(); // devolve quantas linhas mudaram
             if (linhas == 0) {
-                throw new NaoEncontradoException(
-                        "Aluno não encontrado ou já desactivado."
-                );
+                throw new NaoEncontradoException("Aluno não encontrado.");
             }
         }
     }
 
     // ------------------------------------------------ desactivação lógica
-
-    /**
-     * Desactiva o aluno sem apagar a linha nem a associação à turma.
-     * Desta forma, os registos históricos podem continuar a referenciá-lo.
-     */
+    // Mantém a linha na BD para preservar associações e histórico do aluno.
     @Override
     public void apagar(long id) {
-        String sql = "UPDATE aluno SET ativo = 0 "
-                   + "WHERE id = ? AND ativo = 1";
-
+        String sql = "UPDATE aluno SET ativo = 0 WHERE id = ? AND ativo = 1";
         try (Connection c = ligacoes.obter();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
             ps.setLong(1, id);
-
             if (ps.executeUpdate() == 0) {
-                throw new NaoEncontradoException(
-                        "Aluno não encontrado ou já desactivado."
-                );
-            }
-        } catch (SQLException e) {
-            throw traduzir(e);
-        }
-    }
-
-    // -------------------------------------------- associação do aluno à turma
-
-    /**
-     * Define a turma actual do aluno.
-     *
-     * Se o aluno ainda não tiver turma, cria a associação.
-     * Se já tiver, substitui a associação anterior.
-     *
-     * Requer que aluno_turma tenha aluno_id como PRIMARY KEY ou UNIQUE,
-     * garantindo no próprio esquema que cada aluno tem no máximo uma turma.
-     */
-    public void definirTurma(long alunoId, long turmaId) {
-        String verificarAluno =
-                "SELECT 1 FROM aluno WHERE id = ? AND ativo = 1";
-
-        String removerAssociacao =
-                "DELETE FROM aluno_turma WHERE aluno_id = ?";
-
-        String inserirAssociacao =
-                "INSERT INTO aluno_turma (aluno_id, turma_id) VALUES (?, ?)";
-
-        try (Connection c = ligacoes.obter()) {
-            boolean autoCommitOriginal = c.getAutoCommit();
-            c.setAutoCommit(false);
-
-            try {
-                // Não permitir associar uma turma a um aluno inexistente/inactivo.
-                try (PreparedStatement ps = c.prepareStatement(verificarAluno)) {
-                    ps.setLong(1, alunoId);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            throw new NaoEncontradoException(
-                                    "Aluno não encontrado ou já desactivado."
-                            );
-                        }
-                    }
-                }
-
-                // A operação é transaccional: ou troca a turma toda, ou não troca.
-                try (PreparedStatement ps = c.prepareStatement(removerAssociacao)) {
-                    ps.setLong(1, alunoId);
-                    ps.executeUpdate();
-                }
-
-                try (PreparedStatement ps = c.prepareStatement(inserirAssociacao)) {
-                    ps.setLong(1, alunoId);
-                    ps.setLong(2, turmaId);
-                    ps.executeUpdate();
-                }
-
-                c.commit();
-
-            } catch (SQLException | RuntimeException e) {
-                try {
-                    c.rollback();
-                } catch (SQLException erroRollback) {
-                    e.addSuppressed(erroRollback);
-                }
-
-                if (e instanceof SQLException) {
-                    throw traduzir((SQLException) e);
-                }
-
-                throw (RuntimeException) e;
-
-            } finally {
-                try {
-                    c.setAutoCommit(autoCommitOriginal);
-                } catch (SQLException e) {
-                    throw traduzir(e);
-                }
-            }
-
-        } catch (SQLException e) {
-            throw traduzir(e);
-        }
-    }
-
-    /**
-     * Devolve o identificador da turma actual do aluno.
-     * Um Optional vazio significa que o aluno ainda não tem turma associada.
-     */
-    public Optional<Long> buscarTurmaId(long alunoId) {
-        String sql = "SELECT at.turma_id "
-                   + "FROM aluno_turma at "
-                   + "INNER JOIN aluno a ON a.id = at.aluno_id "
-                   + "WHERE at.aluno_id = ? AND a.ativo = 1";
-
-        try (Connection c = ligacoes.obter();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-
-            ps.setLong(1, alunoId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(rs.getLong("turma_id"));
-                }
-
-                return Optional.empty();
+                throw new NaoEncontradoException("Aluno não encontrado ou já desactivado.");
             }
         } catch (SQLException e) {
             throw traduzir(e);
@@ -275,47 +136,48 @@ public class AlunoDao implements Dao<Aluno> {
 
     // ------------------------------------------------------ métodos de apoio
 
-    /** Preenche os quatro parâmetros usados tanto no INSERT como no UPDATE. */
-    private void preencher(PreparedStatement ps, Aluno aluno)
-            throws SQLException {
-
-        ps.setString(1, aluno.getNome());
-        ps.setString(2, aluno.getNumeroProcesso());
-        ps.setString(3, aluno.getDataNascimento().toString());
-        ps.setString(4, aluno.getContacto());
+    /** Põe os 5 primeiros valores do aluno nos "?" (igual no INSERT e no UPDATE). */
+    private void preencher(PreparedStatement ps, Aluno a) throws SQLException {
+        ps.setString(1, a.getNome());
+        ps.setString(2, a.getNumeroProcesso());
+        // O SQLite não tem tipo "data": guardamos como texto AAAA-MM-DD.
+        ps.setString(3, a.getDataNascimento().toString());
+        ps.setString(4, a.getContacto());    // pode ser null
+        if (a.getTurmaId() == null) {
+            ps.setNull(5, java.sql.Types.INTEGER);
+        } else {
+            ps.setLong(5, a.getTurmaId());
+        }
     }
 
-    /** Converte uma linha da tabela aluno num objecto Aluno. */
+    /** Converte a linha atual do ResultSet num objecto Aluno. */
     private Aluno mapear(ResultSet rs) throws SQLException {
+        long turma = rs.getLong("turma_id");
+        Long turmaId = rs.wasNull() ? null : turma;   // wasNull: a coluna era NULL?
         return new Aluno(
                 rs.getLong("id"),
                 rs.getString("nome"),
                 rs.getString("numero_processo"),
                 LocalDate.parse(rs.getString("data_nascimento")),
-                rs.getString("contacto")
-        );
+                rs.getString("contacto"),
+                turmaId);
     }
 
     /**
-     * Traduz erros técnicos do SQLite em mensagens compreensíveis.
+     * Transforma erros técnicos do SQLite em erros que a API percebe.
+     * O utilizador nunca vê o erro interno (regra de segurança do guia).
      */
     private RuntimeException traduzir(SQLException e) {
         String msg = e.getMessage() == null ? "" : e.getMessage();
-
         if (msg.contains("UNIQUE constraint failed")) {
-            return new ValidacaoException(
-                    "Já existe um aluno com esse número de processo "
-                  + "ou o aluno já tem uma turma associada."
-            );
+            return new ValidacaoException("Já existe um aluno com esse número de processo.");
         }
-
         if (msg.contains("FOREIGN KEY constraint failed")) {
             return new ValidacaoException(
-                    "Operação recusada: a turma indicada não existe "
-                  + "ou existem registos associados ao aluno."
-            );
+                    "Operação recusada: a turma indicada não existe, "
+                  + "ou o aluno tem registos associados (por exemplo, ocorrências).");
         }
-
+        // Qualquer outro erro: "erro de base de dados" (a API devolve 500 sem detalhes).
         return new IllegalStateException("Erro na base de dados.", e);
     }
 }
