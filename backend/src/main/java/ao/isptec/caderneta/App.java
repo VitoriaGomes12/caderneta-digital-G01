@@ -1,16 +1,25 @@
-
 package ao.isptec.caderneta;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-
-import ao.isptec.caderneta.database.InicializadorBD;
-import ao.isptec.caderneta.database.ConexaoBD;
+import ao.isptec.caderneta.controller.AuthController;
+import ao.isptec.caderneta.controller.MenuController;
+import ao.isptec.caderneta.controller.UtilizadorController;
 import ao.isptec.caderneta.dao.CursoDAO;
+import ao.isptec.caderneta.dao.UtilizadorDao;
+import ao.isptec.caderneta.dao.UtilizadorDaoMemoria;
+import ao.isptec.caderneta.database.ConexaoBD;
+import ao.isptec.caderneta.database.InicializadorBD;
 import ao.isptec.caderneta.model.Curso;
+import ao.isptec.caderneta.security.Autenticacao;
+import ao.isptec.caderneta.security.GestorSessoes;
+import ao.isptec.caderneta.security.GuardaDeAcesso;
+import ao.isptec.caderneta.security.PoliticaAcesso;
+import ao.isptec.caderneta.service.UtilizadorServico;
+import ao.isptec.caderneta.util.Http;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -60,8 +69,22 @@ public class App {
                 new InetSocketAddress(PORTA), 0
         );
 
+        // SESSÕES E POLÍTICA DE ACESSO: uma só tabela de regras para toda a API.
+        // Quem acrescentar uma rota nova usa guarda.registar(...) e põe a regra
+        // em PoliticaAcesso.padrao(). Rota sem regra é negada.
+        GestorSessoes sessoes = new GestorSessoes();
+        Autenticacao autenticacao = new Autenticacao(sessoes);
+        GuardaDeAcesso guarda = new GuardaDeAcesso(PoliticaAcesso.padrao(), autenticacao);
+
+        // LOGIN, UTILIZADORES E MENU
+        UtilizadorDao utilizadores = UtilizadorDaoMemoria.comDadosDeTeste();
+        new AuthController(utilizadores, sessoes).registar(servidor, guarda);
+        new UtilizadorController(new UtilizadorServico(utilizadores, sessoes), autenticacao)
+                .registar(servidor, guarda);
+        new MenuController(autenticacao).registar(servidor, guarda);
+
         // API DE CURSOS: GET, POST, PUT E DELETE
-        servidor.createContext("/api/cursos", troca -> {
+        guarda.registar(servidor, "/api/cursos", troca -> {
 
             String metodo = troca.getRequestMethod();
             String caminho = troca.getRequestURI().getPath();
@@ -202,14 +225,14 @@ public class App {
             }
         });
 
-        // ROTA DE SAÚDE
-        servidor.createContext("/api/saude", troca ->
+        // ROTA DE SAÚDE (pública)
+        guarda.registar(servidor, "/api/saude", troca ->
                 responder(troca, 200, "text/plain; charset=UTF-8",
                         "ok".getBytes(StandardCharsets.UTF_8))
         );
 
-        // TESTAR LIGAÇÃO À BASE DE DADOS
-        servidor.createContext("/api/bd", troca -> {
+        // TESTAR LIGAÇÃO À BASE DE DADOS (só ADMIN)
+        guarda.registar(servidor, "/api/bd", troca -> {
 
             try (Connection conexao = ConexaoBD.conectar()) {
 
@@ -225,8 +248,8 @@ public class App {
             }
         });
 
-        // LISTAR TABELAS DA BASE DE DADOS
-        servidor.createContext("/api/tabelas", troca -> {
+        // LISTAR TABELAS DA BASE DE DADOS (só ADMIN)
+        guarda.registar(servidor, "/api/tabelas", troca -> {
 
             String sql = """
                     SELECT name
@@ -257,7 +280,7 @@ public class App {
         });
 
         // SERVIR FICHEIROS DO FRONTEND
-        servidor.createContext("/", troca -> servirFicheiro(troca, raiz));
+        servidor.createContext("/", Http.seguro(troca -> servirFicheiro(troca, raiz)));
 
         servidor.start();
 

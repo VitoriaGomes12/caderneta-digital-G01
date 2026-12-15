@@ -17,10 +17,8 @@ public interface Dao<T> {
 
     List<T> listar();
 
-    // Optional: "talvez exista". Evita devolver null quando não se encontra.
     Optional<T> buscarPorId(long id);
 
-    // Cria (se não tem id) ou atualiza (se já tem id). Devolve o objecto guardado.
     T guardar(T entidade);
 
     void apagar(long id);
