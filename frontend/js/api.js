@@ -69,3 +69,15 @@ async function eliminarCurso(id) {
         method: "DELETE"
     });
 }
+
+async function listarAlunos(){
+    return await requisicaoAPI(`/alunos`,{
+        method: "GET"
+    });
+}
+
+async function listarTurmas(){
+    return await requisicaoAPI(`/turmas`,{
+        method:"GET"
+    });
+}
