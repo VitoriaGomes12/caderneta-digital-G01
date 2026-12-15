@@ -4,6 +4,9 @@ package ao.isptec.caderneta;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import ao.isptec.caderneta.controller.AlunoController;
+import ao.isptec.caderneta.dao.AlunoDao;
+import ao.isptec.caderneta.service.AlunoService;
 import ao.isptec.caderneta.database.InicializadorBD;
 import ao.isptec.caderneta.database.ConexaoBD;
 import ao.isptec.caderneta.dao.CursoDAO;
@@ -201,6 +204,11 @@ public class App {
                                 .getBytes(StandardCharsets.UTF_8));
             }
         });
+
+        // API DE ALUNOS: GET, POST, PUT e DELETE em /api/alunos
+        // (controller -> service -> DAO; a ligação à BD vem da ConexaoBD)
+        new AlunoController(new AlunoService(new AlunoDao(ConexaoBD::conectar)))
+                .registar(servidor);
 
         // ROTA DE SAÚDE
         servidor.createContext("/api/saude", troca ->

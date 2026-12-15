@@ -130,6 +130,40 @@ function botaoAcao(texto, classe, rotulo, callback) {
   b.addEventListener('click', callback);
   return b;
 }
+/**
+ * Plano B: desenha as linhas da tabela quando "window.TabelaReutilizavel.renderizar"
+ * não existe (o tabela.js actual só oferece criarTabela, que traz a sua própria
+ * pesquisa e filtros). Cada coluna é { valor: fn } (texto) ou { render: fn } (elemento).
+ * Quando o D oferecer "renderizar", esta função deixa de ser usada.
+ */
+function renderizarCorpoLocal({ corpo, colunas, linhas, mensagemVazia }) {
+  corpo.replaceChildren();
+  // Rótulos das colunas (vêm do <thead>) para o CSS de cartões no telemóvel (data-label).
+  const rotulos = [...(corpo.closest('table')?.querySelectorAll('thead th') ?? [])]
+    .map(th => th.textContent.trim());
+  if (linhas.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colunas.length;
+    td.textContent = mensagemVazia;
+    tr.appendChild(td);
+    corpo.appendChild(tr);
+    return;
+  }
+  for (const linha of linhas) {
+    const tr = document.createElement('tr');
+    colunas.forEach((coluna, i) => {
+      const td = document.createElement('td');
+      if (coluna.classe) td.className = coluna.classe;
+      if (rotulos[i]) td.setAttribute('data-label', rotulos[i]);
+      if (coluna.render) td.appendChild(coluna.render(linha));
+      else td.textContent = coluna.valor(linha);   // textContent: nunca innerHTML
+      tr.appendChild(td);
+    });
+    corpo.appendChild(tr);
+  }
+}
+
 function desenharTabela() {
   const termo = normalizar($('pesquisa').value.trim());
   const turmaEscolhida = $('filtro-turma').value;
@@ -152,7 +186,9 @@ function desenharTabela() {
     }}
   ];
   const mensagem = alunos.length === 0 ? 'Ainda não há alunos activos registados.' : 'Nenhum aluno corresponde aos critérios de pesquisa e filtro.';
-  window.TabelaReutilizavel.renderizar({ corpo: $('corpo-tabela'), colunas, linhas: filtrados, mensagemVazia: mensagem });
+  // Usa a tabela reutilizável se ela oferecer "renderizar"; senão, o plano B local.
+  const renderizar = window.TabelaReutilizavel?.renderizar ?? renderizarCorpoLocal;
+  renderizar({ corpo: $('corpo-tabela'), colunas, linhas: filtrados, mensagemVazia: mensagem });
   $('contador-resultados').textContent = `${filtrados.length} aluno(s) encontrado(s).`;
 }
 
