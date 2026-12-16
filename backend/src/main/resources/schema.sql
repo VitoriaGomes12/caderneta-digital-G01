@@ -59,6 +59,20 @@ CREATE TABLE IF NOT EXISTS aluno_turma (
     FOREIGN KEY (aluno_id) REFERENCES aluno(id),
     FOREIGN KEY (turma_id) REFERENCES turma(id)
 );
+CREATE TABLE IF NOT EXISTS medida (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    ocorrencia_id    INTEGER NOT NULL,
+    aluno_id         INTEGER NOT NULL,
+    tipo             TEXT    NOT NULL,
+    descricao        TEXT    NOT NULL,
+    data_aplicacao   TEXT    NOT NULL,
+    prazo            TEXT    NOT NULL,
+    estado           TEXT    NOT NULL DEFAULT 'PENDENTE'
+                     CHECK (estado IN ('PENDENTE', 'CUMPRIDA', 'NAO_CUMPRIDA'))
+                     CHECK (estado <> 'CUMPRIDA' OR data_cumprimento IS NOT NULL),
+    data_cumprimento TEXT,
+    coordenador_id   INTEGER NOT NULL,
+    observacoes      TEXT,
 
 
 -- 7. INTERVENIENTES (ocorrencia_id será ligado à tabela ocorrencia na integração do módulo)
@@ -72,6 +86,10 @@ CREATE TABLE IF NOT EXISTS interveniente (
 
 CREATE INDEX IF NOT EXISTS idx_interveniente_ocorrencia ON interveniente(ocorrencia_id);
 
+    FOREIGN KEY (ocorrencia_id)  REFERENCES ocorrencia(id),
+    FOREIGN KEY (aluno_id)       REFERENCES aluno(id),
+    FOREIGN KEY (coordenador_id) REFERENCES utilizador(id)
+);
 -- =========================================
 -- DADOS INICIAIS
 -- =========================================
