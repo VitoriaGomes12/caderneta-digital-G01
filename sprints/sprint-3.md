@@ -39,10 +39,10 @@
 
 ### 16/12/2026
 
-- **A (Baptista Francisco):** Fiz: [preencher]. Vou fazer: [preencher]. Impedimentos: [preencher].
-- **B (Frederico Bernardo):** Fiz: [preencher]. Vou fazer: [preencher]. Impedimentos: [preencher].
-- **C (João Gonga):** Fiz: [preencher]. Vou fazer: [preencher]. Impedimentos: [preencher].
-- **D (Milonga Graciano):** Fiz: [preencher]. Vou fazer: [preencher]. Impedimentos: [preencher].
+- **A (Baptista Francisco):** Não participou.
+- **B (Frederico Bernardo):** Não participou.
+- **C (João Gonga):** Fiz: Implementei a estrutura backend de intervenientes, incluindo modelo, DTO, DAO e serviço, criei a respectiva tabela no schema.sql e integrei a API no controlador e nas regras de autorização. Preparei também uma interface autónoma para gestão de intervenientes. Vou fazer: Desenvolver a página de detalhe da ocorrência e os respectivos testes, integrando a gestão de intervenientes com o módulo de ocorrências. Impedimentos: O módulo de ocorrências e a respectiva tabela ainda não estão implementados pelo Developer B, o que condiciona a integração definitiva e a verificação da existência das ocorrências. A compilação e os testes completos ainda precisam de ser confirmados.
+- **D (Milonga Graciano):** Fiz: Comecei o backend das medidas, com a tabela no schema.sql, a entidade Medida e o MedidaDao (guardar e listar por ocorrência), com apoio de IA. Vou fazer: Testar o DAO, implementar o serviço e o controlador das medidas e, depois, a lista de ocorrências com filtros. Impedimentos: O módulo e a tabela de ocorrências ainda não estão implementados pelo Developer B, o que impede testar a gravação de medidas e avançar com a lista. A compilação ainda precisa de ser confirmada.
 
 ### 17/12/2026
 
