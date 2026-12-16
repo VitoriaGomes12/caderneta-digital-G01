@@ -74,6 +74,18 @@ CREATE TABLE IF NOT EXISTS medida (
     coordenador_id   INTEGER NOT NULL,
     observacoes      TEXT,
 
+
+-- 7. INTERVENIENTES (ocorrencia_id será ligado à tabela ocorrencia na integração do módulo)
+CREATE TABLE IF NOT EXISTS interveniente (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ocorrencia_id INTEGER NOT NULL CHECK (ocorrencia_id > 0),
+    nome VARCHAR(150) NOT NULL,
+    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('testemunha', 'professor', 'funcionário')),
+    observacao VARCHAR(1000)
+);
+
+CREATE INDEX IF NOT EXISTS idx_interveniente_ocorrencia ON interveniente(ocorrencia_id);
+
     FOREIGN KEY (ocorrencia_id)  REFERENCES ocorrencia(id),
     FOREIGN KEY (aluno_id)       REFERENCES aluno(id),
     FOREIGN KEY (coordenador_id) REFERENCES utilizador(id)

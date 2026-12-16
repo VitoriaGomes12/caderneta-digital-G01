@@ -1,6 +1,6 @@
 package ao.isptec.caderneta.service;
 
-import ao.isptec.caderneta.dao.Dao;
+import ao.isptec.caderneta.dao.AlunoDao;
 import ao.isptec.caderneta.dto.AlunoDto;
 import ao.isptec.caderneta.model.Aluno;
 import ao.isptec.caderneta.util.NaoEncontradoException;
@@ -12,55 +12,64 @@ import java.util.List;
 
 /**
  * Camada de serviço: as REGRAS DE NEGÓCIO dos alunos.
- * O controller (API) fala com o serviço; o serviço fala com o DAO.
- * Assim cada camada tem uma responsabilidade clara:
  *
  *   Controller  ->  Service  ->  DAO  ->  Base de dados
  *   (HTTP/JSON)     (regras)     (SQL)
  *
- * As validações dos campos (nome vazio, data no futuro...) já estão
- * dentro da classe Aluno (nos setters). Aqui tratamos de converter o
- * DTO em Aluno e de coordenar as operações.
+ * As validações dos campos (nome vazio, data no futuro...) estão dentro da
+ * classe Aluno (nos setters). Aqui convertemos o DTO em Aluno e coordenamos
+ * as operações.
  *
- * O controlo de acesso por perfil (quem pode fazer o quê) é do A
- * (tarefa "Filtros de acesso por perfil", 13-14 Dez) e entra no controller.
+ * A turma não pertence ao Aluno: fica na tabela aluno_turma. Por isso este
+ * serviço usa o AlunoDao (e não só Dao<Aluno>), que tem definirTurma e
+ * buscarTurmaId.
  */
 public class AlunoService {
 
-    // Dependemos da INTERFACE Dao<Aluno>, não da classe AlunoDao.
-    // Assim podemos trocar o DAO (por exemplo, num teste) sem mexer aqui.
-    private final Dao<Aluno> dao;
+    private final AlunoDao dao;
 
-    public AlunoService(Dao<Aluno> dao) {
+    public AlunoService(AlunoDao dao) {
         this.dao = dao;
     }
 
     public List<AlunoDto> listar() {
-        // stream().map(...): transforma cada Aluno num AlunoDto.
-        return dao.listar().stream().map(AlunoDto::de).toList();
+        return dao.listar().stream().map(this::paraDto).toList();
     }
 
     public AlunoDto obter(long id) {
         Aluno aluno = dao.buscarPorId(id)
                 .orElseThrow(() -> new NaoEncontradoException("Aluno não encontrado."));
-        return AlunoDto.de(aluno);
+        return paraDto(aluno);
     }
 
     public AlunoDto criar(AlunoDto dto) {
-        Aluno novo = paraEntidade(null, dto);   // id null: ainda não existe
-        return AlunoDto.de(dao.guardar(novo));
+        Aluno guardado = dao.guardar(paraEntidade(null, dto));   // id null: ainda não existe
+        if (dto.turmaId() != null) {
+            dao.definirTurma(guardado.getId(), dto.turmaId());
+        }
+        return paraDto(guardado);
     }
 
+    /** Se o DTO não trouxer turmaId (null), a turma actual do aluno mantém-se. */
     public AlunoDto atualizar(long id, AlunoDto dto) {
         // Primeiro confirmamos que existe (senão devolve 404).
         dao.buscarPorId(id)
                 .orElseThrow(() -> new NaoEncontradoException("Aluno não encontrado."));
-        Aluno atualizado = paraEntidade(id, dto);
-        return AlunoDto.de(dao.guardar(atualizado));
+        Aluno guardado = dao.guardar(paraEntidade(id, dto));
+        if (dto.turmaId() != null) {
+            dao.definirTurma(id, dto.turmaId());
+        }
+        return paraDto(guardado);
     }
 
     public void apagar(long id) {
         dao.apagar(id);
+    }
+
+    /** Junta ao aluno a sua turma actual (se tiver) e converte-o em DTO. */
+    private AlunoDto paraDto(Aluno aluno) {
+        Long turmaId = dao.buscarTurmaId(aluno.getId()).orElse(null);
+        return AlunoDto.de(aluno, turmaId);
     }
 
     /** Converte o DTO (texto vindo do JSON) numa entidade Aluno validada. */
@@ -77,7 +86,7 @@ public class AlunoService {
         } catch (DateTimeParseException e) {
             throw new ValidacaoException("Data de nascimento inválida. Usa o formato AAAA-MM-DD.");
         }
-        // O construtor do Aluno valida o resto (nome, nº de processo, turma).
-        return new Aluno(id, dto.nome(), dto.numeroProcesso(), data, dto.contacto(), dto.turmaId());
+        // O construtor do Aluno valida o resto (nome, nº de processo, contacto).
+        return new Aluno(id, dto.nome(), dto.numeroProcesso(), data, dto.contacto());
     }
 }
