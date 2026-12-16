@@ -1,13 +1,12 @@
 package ao.isptec.caderneta.util;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
@@ -18,15 +17,16 @@ import java.util.Map;
  *   - ler o JSON do pedido e transformá-lo num objecto Java;
  *   - escrever a resposta em JSON, com o código HTTP certo.
  *
- * O JSON é tratado pela biblioteca Gson, a mesma que o App.java já usa
- * para os cursos (por isso não é preciso acrescentar dependências ao pom.xml).
+ * O JSON é tratado pela biblioteca Jackson (a do guia).
+ * NOTA: se o grupo já tem uma classe assim, usa a dela.
  */
 public final class RespostaHttp {
 
-    // Um único Gson para todo o programa.
-    // serializeNulls(): os campos vazios saem como "campo": null no JSON
-    // (por defeito o Gson omitia-os), para o frontend receber sempre os mesmos campos.
-    private static final Gson GSON = new GsonBuilder().serializeNulls().create();
+    // Um único ObjectMapper para todo o programa (é caro de criar).
+    // FAIL_ON_UNKNOWN_PROPERTIES = false: se o frontend enviar um campo
+    // a mais, ignoramos em vez de dar erro.
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     private static final int MAX_CORPO_BYTES = 100_000;   // 100 KB chegam e sobram
 
@@ -36,28 +36,22 @@ public final class RespostaHttp {
     public static <T> T lerCorpo(HttpExchange troca, Class<T> tipo) throws IOException {
         byte[] bytes = troca.getRequestBody().readAllBytes();
         if (bytes.length == 0) {
-            throw new ValidacaoException("O pedido veio sem dados. Preenche os campos e tenta de novo.");
+            throw new ValidacaoException("O pedido não tem dados.");
         }
         if (bytes.length > MAX_CORPO_BYTES) {
-            throw new ValidacaoException("Os dados enviados são demasiado grandes. Reduz o texto e tenta de novo.");
+            throw new ValidacaoException("O pedido é demasiado grande.");
         }
         try {
-            T objecto = GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), tipo);
-            if (objecto == null) {   // por exemplo, o corpo era apenas "null"
-                throw new ValidacaoException("O pedido veio sem dados. Preenche os campos e tenta de novo.");
-            }
-            return objecto;
-        } catch (JsonParseException e) {
-            // JSON mal escrito ou com tipos errados (ex.: "turmaId": "abc"):
-            // erro do cliente (400), sem expor detalhes internos.
-            throw new ValidacaoException(
-                    "Os dados enviados não estão num formato válido. Atualiza a página e tenta de novo.");
+            return JSON.readValue(bytes, tipo);
+        } catch (JsonProcessingException e) {
+            // JSON mal escrito: erro do cliente (400), sem expor detalhes internos.
+            throw new ValidacaoException("JSON inválido.");
         }
     }
 
     /** Responde com um objecto convertido em JSON. */
     public static void enviarJson(HttpExchange troca, int estado, Object objecto) throws IOException {
-        byte[] corpo = GSON.toJson(objecto).getBytes(StandardCharsets.UTF_8);
+        byte[] corpo = JSON.writeValueAsBytes(objecto);
         troca.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         troca.sendResponseHeaders(estado, corpo.length);   // primeiro cabeçalhos, depois corpo
         try (OutputStream saida = troca.getResponseBody()) {

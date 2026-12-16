@@ -74,7 +74,7 @@ Registado em: 11/12/2026
 
 - **C (João Gonga)** Fiz: Implementei e aperfeiçoei o frontend de gestão de alunos, incluindo listagem, pesquisa, filtro por turma, formulário de registo e edição, validações e mensagens de erro, com melhorias de acessibilidade. Vou fazer: integrar e testar as operações do frontend com a API de alunos. Impedimentos: a compatibilidade entre os dados enviados pelo frontend e os formatos esperados pelo backend, especialmente na associação entre alunos e turmas.
 
-- **D (Milonga Graciano)** Fiz: A tabela reutilizável com filtro e pesquisa com turmas e alunos, e o teste do teclado. Vou fazer: Os testes JUnit de autenticação. Impedimentos: nenhum
+- **D (Milonga Graciano)** Fiz: A tabela reutilizável com filtro e pesquisa. Vou fazer: As tarefas da próxima sprint. Impedimentos: nenhum.
 
 ## Revisão da sprint
 

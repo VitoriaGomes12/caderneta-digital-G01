@@ -97,7 +97,7 @@ public class PoliticaAcesso {
         }
 
         // Ocorrências e medidas: só o COORDENADOR regista, os outros consultam
-        for (String rota : List.of("/api/ocorrencias", "/api/medidas")) {
+        for (String rota : List.of("/api/ocorrencias", "/api/medidas", "/api/intervenientes")) {
             p.permitir(rota, Perfil.COORDENADOR);
             p.permitir(rota, leitura, Perfil.ADMIN, Perfil.DIRECCAO);
         }

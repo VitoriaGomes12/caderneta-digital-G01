@@ -1,6 +1,9 @@
 package ao.isptec.caderneta;
 
 import ao.isptec.caderneta.controller.AuthController;
+import ao.isptec.caderneta.controller.IntervenienteController;
+import ao.isptec.caderneta.dao.IntervenienteDao;
+import ao.isptec.caderneta.service.IntervenienteService;
 import ao.isptec.caderneta.controller.MenuController;
 import ao.isptec.caderneta.controller.UtilizadorController;
 import ao.isptec.caderneta.dao.CursoDAO;
@@ -82,6 +85,10 @@ public class App {
         new UtilizadorController(new UtilizadorServico(utilizadores, sessoes), autenticacao)
                 .registar(servidor, guarda);
         new MenuController(autenticacao).registar(servidor, guarda);
+
+        // API DE INTERVENIENTES (associação à ocorrência será integrada com o módulo de ocorrências)
+        new IntervenienteController(new IntervenienteService(new IntervenienteDao()))
+                .registar(servidor, guarda);
 
         // API DE CURSOS: GET, POST, PUT E DELETE
         guarda.registar(servidor, "/api/cursos", troca -> {

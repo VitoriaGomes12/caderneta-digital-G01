@@ -60,6 +60,18 @@ CREATE TABLE IF NOT EXISTS aluno_turma (
     FOREIGN KEY (turma_id) REFERENCES turma(id)
 );
 
+
+-- 7. INTERVENIENTES (ocorrencia_id será ligado à tabela ocorrencia na integração do módulo)
+CREATE TABLE IF NOT EXISTS interveniente (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ocorrencia_id INTEGER NOT NULL CHECK (ocorrencia_id > 0),
+    nome VARCHAR(150) NOT NULL,
+    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('testemunha', 'professor', 'funcionário')),
+    observacao VARCHAR(1000)
+);
+
+CREATE INDEX IF NOT EXISTS idx_interveniente_ocorrencia ON interveniente(ocorrencia_id);
+
 -- =========================================
 -- DADOS INICIAIS
 -- =========================================
